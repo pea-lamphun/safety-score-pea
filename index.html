@@ -437,7 +437,16 @@ function computeScores(inp){
       var set = wsEx[nn] || (wsEx[nn] = {});
       asList(ws.excluded[k]).forEach(function(v){ set[String(v)] = 1; });
     });
+    /* เดือนที่ข้อมูลยังไม่ครบเดือน (เช่น เดือนปัจจุบัน) → คิดเป้าตามสัดส่วนวันที่มีข้อมูล */
+    wsMonths.forEach(function(x){
+      var dim = new Date(Date.UTC(+x.key.slice(0,4), +x.key.slice(5,7), 0)).getUTCDate();
+      var cd = Number(ws.months[x.key].currentDay)||0;
+      if(!cd && x.key===mNow) cd = +today.slice(8,10);
+      x.thru = cd>0 && cd<dim ? cd : 0;
+      x.frac = x.thru ? cd/dim : 1;
+    });
     diag.ws.months = wsMonths.map(function(x){ return x.key; });
+    diag.ws.partial = wsMonths.filter(function(x){ return x.thru; }).map(function(x){ return { key:x.key, thru:x.thru }; });
     diag.ws.exclErr = ws.exclErr || "";
   }
 
@@ -523,18 +532,18 @@ function computeScores(inp){
       delete names[""];
       var ex = {}, found = false;
       Object.keys(names).forEach(function(n){ usedWsNames[n]=1; if(wsCount[n]) found = true; var x=wsEx[n]||{}; Object.keys(x).forEach(function(v){ ex[v]=1; }); });
-      var M=0, C=0, hit=0;
+      var M=0, MF=0, C=0, hit=0;
       wsMonths.forEach(function(x){
         if(ex.all || ex[String(x.m)]) return;
-        M++;
+        M++; MF += x.frac;
         var c = 0; Object.keys(names).forEach(function(n){ c += (wsCount[n]||{})[x.key] || 0; });
-        C += c; if(c>=G.ws) hit++;
+        C += c; if(c >= G.ws*x.frac - 1e-9) hit++;
       });
       if(!wsMonths.length) row.ws = { status:"nodata", p:null, c:0, t:0, m:0 };
       else if(M===0) row.ws = { status:"excused", p:null, c:0, t:0, m:0 };
       else {
-        var p = S.wsMode==="months" ? hit/M*100 : Math.min(100, C/(G.ws*M)*100);
-        row.ws = { status:"ok", p:r2(p), c:C, t:G.ws*M, m:M, hit:hit, per:G.ws, found:found };
+        var p = S.wsMode==="months" ? hit/M*100 : Math.min(100, C/(G.ws*MF)*100);
+        row.ws = { status:"ok", p:r2(p), c:C, t:Math.round(G.ws*MF), m:M, hit:hit, per:G.ws, found:found };
         if(!found) row.warn.push("ไม่พบชื่อนี้ในใบงาน WeSafe");
       }
     }
@@ -938,9 +947,12 @@ async function fetchSources(round, onStep){
         onStep("ws","กำลังอ่าน…");
         const rdb = srcApp("ws").database();
         const keys = roundMonths(round).map(x=>x.key);
-        const snaps = await Promise.all(keys.map(k=>rdb.ref(WS_ROOT+"/months/"+k+"/personData").once("value")));
+        const snaps = await Promise.all(keys.map(k=>Promise.all([
+          rdb.ref(WS_ROOT+"/months/"+k+"/personData").once("value"),
+          rdb.ref(WS_ROOT+"/months/"+k+"/currentDay").once("value").catch(()=>null)
+        ])));
         const months = {};
-        snaps.forEach((s,i)=>{ const v=s.val(); if(v) months[keys[i]] = { personData: decKeys(v) }; });
+        snaps.forEach(([s,d],i)=>{ const v=s.val(); if(v) months[keys[i]] = { personData: decKeys(v), currentDay: d ? Number(d.val())||0 : 0 }; });
         let excluded = {};
         let exclErr = "";
         try{ excluded = decKeys((await rdb.ref(WS_ROOT+"/excluded").once("value")).val()||{}); }catch(e){ exclErr = e.message; }
@@ -1110,7 +1122,7 @@ function Diag({ res }){
     <div className="small" style={{marginTop:10}}>
       {d.st.personnel!=null && <p><b>Safety Talk:</b> <W t={"รายชื่อในระบบ "+d.st.personnel+" คน · ลงทะเบียนในรอบ "+d.st.atts+" รายการ"}/><br/>
         <span className="muted"><W t={"จำนวนครั้งที่จัดในรอบ (ถึงวันนี้): "+OFFICES.map(o=>o.name+" "+(d.st.sessions[o.id]||0)).join(" · ")}/></span></p>}
-      {d.ws.months && <p><b>WeSafe:</b> {d.ws.months.length ? <W t={"เดือนที่มีข้อมูล "+d.ws.months.map(k=>TH_MON[+k.slice(5,7)]).join(", ")}/> : "ยังไม่มีข้อมูลเดือนใดในรอบนี้"}{d.ws.exclErr && <><br/><span style={{color:"var(--err)"}}><W t="อ่านรายการเดือนที่ยกเว้นไม่ได้ — ทุกเดือนจะถูกนับ"/></span></>}</p>}
+      {d.ws.months && <p><b>WeSafe:</b> {d.ws.months.length ? <W t={"เดือนที่มีข้อมูล "+d.ws.months.map(k=>TH_MON[+k.slice(5,7)]).join(", ")}/> : "ยังไม่มีข้อมูลเดือนใดในรอบนี้"}{(d.ws.partial||[]).map(x=><React.Fragment key={x.key}><br/><span className="muted"><W t={TH_MON[+x.key.slice(5,7)]+" มีข้อมูลถึงวันที่ "+x.thru+" — เป้าเดือนนี้คิดตามสัดส่วนวัน"}/></span></React.Fragment>)}{d.ws.exclErr && <><br/><span style={{color:"var(--err)"}}><W t="อ่านรายการเดือนที่ยกเว้นไม่ได้ — ทุกเดือนจะถูกนับ"/></span></>}</p>}
       {d.ws.unmatched && d.ws.unmatched.length>0 && <div style={{marginBottom:10}}>
         <div className="b"><W t="ชื่อผู้ควบคุมงานใน WeSafe ที่ไม่ตรงกับผู้ถูกประเมิน"/></div>
         <div className="muted xs" style={{marginBottom:4}}><W t="ถ้าเป็นคนเดียวกันแต่สะกดต่างกัน ให้ใส่ชื่อนี้ในช่อง “ชื่อใน WeSafe” ที่แท็บรายชื่อ"/></div>
