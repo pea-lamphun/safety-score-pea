@@ -290,11 +290,22 @@ function rosterCols(hdr){
     id:    find(/รหัส|เลขประจำตัว|emp|^id$/),
     pos:   find(/ตำแหน่ง|position/),
     dept:  find(/สังกัด|แผนก|dept/),
-    off:   find(/หน่วยงาน|การไฟฟ้า|^กฟฟ|office/)
+    off:   find(/หน่วยงาน|การไฟฟ้า|^กฟฟ|office/),
+    type:  find(/^ประเภท/)
   };
   c.name = c.full>=0 ? c.full : (c.first>=0 ? -1 : find(/^ชื่อ|name/, /หน่วยงาน|แผนก|สังกัด|ตำแหน่ง|การไฟฟ้า|ชื่อเล่น/));
   return c;
 }
+/* ── ดึงเฉพาะพนักงาน/ลูกจ้าง และไม่เอาแผนกสายบัญชี/สนับสนุน ── */
+var SKIP_POS_RE = /^(คนงาน|พขร|คนสวน|แม่บ้าน|รปภ|ผู้ปฏิบัติงาน)/;
+var SKIP_DEPT = { "ผบร":1, "ผสน":1, "ผคพ":1, "ผบง":1 };
+function isStaff(type, position){
+  var t = cleanStr(type);
+  if(t) return /^(พนักงาน|ลูกจ้าง)/.test(t);
+  return !SKIP_POS_RE.test(cleanStr(position));
+}
+function isSkippedDept(dept){ return !!SKIP_DEPT[cleanStr(dept).replace(/[\s.]/g,"")]; }
+
 function parseRosterTable(rows, tabTitle){
   rows = rows || [];
   var hi = -1;
@@ -303,7 +314,7 @@ function parseRosterTable(rows, tabTitle){
     if(r.some(function(h){ return /^(ชื่อ|name|full\s*name)/i.test(h); }) && r.filter(Boolean).length>=2){ hi=i; break; }
   }
   var tabOffice = officeIdOf(tabTitle);
-  var out = { title:tabTitle||"", office:tabOffice, people:[], skipped:0, noOffice:0, header:hi };
+  var out = { title:tabTitle||"", office:tabOffice, people:[], skipped:0, noOffice:0, skipType:0, skipDept:0, header:hi };
   if(hi<0) return out;
   var c = rosterCols(rows[hi]);
   if(c.name<0 && c.first<0) return out;
@@ -318,9 +329,12 @@ function parseRosterTable(rows, tabTitle){
     var rid = c.id>=0 ? cleanStr(row[c.id]) : "";
     if(c.id>=0 && typeof row[c.id]==="number" && /^[689]\d{8}$/.test(rid)) rid = "0"+rid;
     if(rid==="-") rid = "";
+    var pos = c.pos>=0 ? cleanStr(row[c.pos]) : "", dept = c.dept>=0 ? cleanStr(row[c.dept]) : "";
+    if(!isStaff(c.type>=0 ? row[c.type] : "", pos)){ out.skipType++; continue; }
+    if(isSkippedDept(dept)){ out.skipDept++; continue; }
     var office = tabOffice || (c.off>=0 ? officeIdOf(row[c.off]) : "") || (c.dept>=0 ? officeIdOf(row[c.dept]) : "");
     if(!office){ out.noOffice++; continue; }
-    var p = { empId:rid, fullName:nm, position:c.pos>=0?cleanStr(row[c.pos]):"", department:c.dept>=0?cleanStr(row[c.dept]):"", office:office };
+    var p = { empId:rid, fullName:nm, position:pos, department:dept, office:office };
     var key = personKey(p);
     if(seen[key]){ out.skipped++; continue; }
     seen[key] = 1;
@@ -1299,15 +1313,16 @@ function MembersTab({ members, roster, rosterMeta, cfg, goSettings }){
   const importBook = async (book, source)=>{
     const parsed = book.tabs.map(t=>parseRosterTable(t.rows, t.title));
     const R = {}, tabsInfo = [];
-    let total = 0;
+    let total = 0, skipType = 0, skipDept = 0;
     parsed.forEach(t=>{
+      skipType += t.skipType||0; skipDept += t.skipDept||0;
       tabsInfo.push({ title:t.title, office:t.office||"", n:t.people.length, noOffice:t.noOffice });
       t.people.forEach(p=>{ const o=p.office; (R[o]=R[o]||{})[p.key] = { empId:p.empId, fullName:p.fullName, position:p.position, department:p.department }; total++; });
     });
     if(!total) throw new Error("ไม่พบรายชื่อในไฟล์ — ตรวจว่าแต่ละแท็บมีหัวคอลัมน์ “ชื่อ-สกุล” และชื่อแท็บเป็นชื่อหน่วยงาน");
     const flat = flatRoster(R), byKey = {}, byName = {};
     flat.forEach(p=>{ byKey[p.key]=p; const n=normName(p.fullName); (byName[n]=byName[n]||[]).push(p); });
-    const u = { "admin/roster":R, "admin/rosterMeta":{ at:Date.now(), source, title:book.title||"", tabs:tabsInfo, total } };
+    const u = { "admin/roster":R, "admin/rosterMeta":{ at:Date.now(), source, title:book.title||"", tabs:tabsInfo, total, skipType, skipDept } };
     let moved = 0, refreshed = 0;
     const claimed = {};
     Object.keys(members).forEach(k=>{ if(byKey[k]) claimed[k] = 1; });
@@ -1320,7 +1335,7 @@ function MembersTab({ members, roster, rosterMeta, cfg, goSettings }){
     await db.ref().update(u);
     setDraft({});
     const unk = tabsInfo.filter(t=>!t.office && !t.n).map(t=>t.title);
-    setMsg({ k:"ok", t:"นำเข้า "+total+" คน จาก "+tabsInfo.filter(t=>t.n).length+" แท็บ · อัปเดตข้อมูลผู้ถูกประเมิน "+refreshed+" คน"+(moved?" (ย้ายคีย์ "+moved+")":"")+(unk.length?" · ข้ามแท็บที่ไม่รู้จัก: "+unk.join(", "):"") });
+    setMsg({ k:"ok", t:"นำเข้า "+total+" คน (เฉพาะพนักงาน/ลูกจ้าง) จาก "+tabsInfo.filter(t=>t.n).length+" แท็บ · ข้ามคนงาน/พขร./คนสวน/แม่บ้าน/รปภ. "+skipType+" คน · ข้าม ผบร./ผสน./ผคพ./ผบง. "+skipDept+" คน · อัปเดตข้อมูลผู้ถูกประเมิน "+refreshed+" คน"+(moved?" (ย้ายคีย์ "+moved+")":"")+(unk.length?" · ข้ามแท็บที่ไม่รู้จัก: "+unk.join(", "):"") });
   };
   const syncSheet = async ()=>{
     if(!cfg.sheetUrl){ setMsg({ k:"warn", t:"ยังไม่ได้ใส่ลิงก์ Google Sheet" }); goSettings(); return; }
@@ -1344,6 +1359,7 @@ function MembersTab({ members, roster, rosterMeta, cfg, goSettings }){
       <h2>รายชื่อจากฐานข้อมูลหลัก (Google Sheet)</h2>
       <div className="small muted" style={{marginBottom:8}}>
         {rosterMeta ? <W t={"ดึงล่าสุด "+thDateTime(rosterMeta.at)+" · "+(rosterMeta.source==="sheet"?"จาก Google Sheet":"จากไฟล์ Excel")+" · "+rosterMeta.total+" คน"}/> : <W t="ยังไม่เคยดึงรายชื่อ"/>}
+        <div className="xs"><W t="ดึงเฉพาะพนักงาน/ลูกจ้าง ไม่รวมคนงาน พขร.(บ) คนสวน แม่บ้าน รปภ. และไม่รวม ผบร. ผสน. ผคพ. ผบง."/></div>
       </div>
       <div className="row">
         <button className="btn pri" disabled={!!busy} onClick={syncSheet}>{busy==="sheet"?<><Spin/> กำลังดึง…</>:"ดึงรายชื่อจาก Google Sheet"}</button>
