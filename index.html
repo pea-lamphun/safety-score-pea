@@ -170,13 +170,14 @@ function isLeadGroup(g){ return !!(GROUP_BY_ID[g] && GROUP_BY_ID[g].lead); }
 var DEFAULT_SETTINGS = {
   weights: { st:40, ws:30, ur:30 },
   levels: [60, 70, 80, 90, 100],       /* คะแนนขั้นต่ำของระดับ 1–5 (เทียบ "งานสำเร็จถูกต้อง" ใน PEATA) */
-  /* ws = ใบงาน/คน/เดือน · ur = เรื่อง/คน/ปี (กลุ่ม G5, G1 ไม่ใช้ — คิดจากค่าเฉลี่ยของ พชง./ชชง.) */
+  /* st = % เข้าร่วม Safety Talk ที่ได้คะแนนเต็ม · ws = ใบงาน/คน/เดือน · ur = เรื่อง/คน/ปี
+     (กลุ่ม G5, G1 ไม่ใช้ — คิดจากค่าเฉลี่ยของ พชง./ชชง.) */
   groups: {
-    G5: { ws:0,  ur:0 },
-    G1: { ws:0,  ur:0 },
-    G2: { ws:2,  ur:3 },
-    G3: { ws:16, ur:6 },
-    G4: { ws:4,  ur:3 }
+    G5: { st:0,  ws:0,  ur:0 },
+    G1: { st:0,  ws:0,  ur:0 },
+    G2: { st:80, ws:2,  ur:3 },
+    G3: { st:80, ws:16, ur:6 },
+    G4: { st:80, ws:4,  ur:3 }
   },
   urUnit: "year",
   confirmed: false
@@ -376,7 +377,7 @@ function normSettings(s){
   var oldUnit = !!s.groups && s.urUnit!=="year";      /* เกณฑ์รุ่นแรกเก็บ Unsafe เป็นเรื่อง/รอบ → แปลงเป็นต่อปี */
   GROUPS.forEach(function(G){ var x=g[G.id]||{}, dd=d.groups[G.id];
     var ur = x.ur!=null && x.ur!=="" && oldUnit ? Number(x.ur)*2 : x.ur;
-    groups[G.id] = { ws:Math.max(0,numOr(x.ws,dd.ws)), ur:Math.max(0,numOr(ur,dd.ur)) }; });
+    groups[G.id] = { st:Math.min(100,Math.max(0,numOr(x.st,dd.st))), ws:Math.max(0,numOr(x.ws,dd.ws)), ur:Math.max(0,numOr(ur,dd.ur)) }; });
   return {
     weights: { st:Math.max(0,numOr(w.st,d.weights.st)), ws:Math.max(0,numOr(w.ws,d.weights.ws)), ur:Math.max(0,numOr(w.ur,d.weights.ur)) },
     levels: lv, groups: groups, urUnit:"year", confirmed: !!s.confirmed
@@ -553,7 +554,11 @@ function computeScores(inp){
           if(o==="P"||o==="O"||o==="E") s=o; else s = attHit(attIdx, loc, d, sp) ? "P" : "O";
           if(s!=="E"){ T++; if(s==="P") P++; }
         });
-        row.st = T>0 ? { status:"ok", p:Math.round(P/T*100), a:P, t:T } : { status:"nodata", p:null, a:0, t:0 };
+        /* % เข้าร่วมจริง → คะแนน: ถึงเป้า (เช่น 80%) = เต็ม 100 ต่ำกว่าเป้าคิดตามสัดส่วน */
+        var raw = T>0 ? Math.round(P/T*100) : null;
+        if(raw==null) row.st = { status:"nodata", p:null, a:0, t:0 };
+        else if(!(G.st>0)) row.st = { status:"off", p:null, raw:raw, a:P, t:T };
+        else row.st = { status:"ok", p:r2(Math.min(100, raw/G.st*100)), raw:raw, a:P, t:T, tgt:G.st };
       }
     }
 
@@ -650,7 +655,7 @@ function publicRows(rows){
     function comp(c, extra){ if(!c) return null; if(c.status==="off") return { off:1 }; if(c.p==null) return { na:1 }; var o={ p:c.p }; extra.forEach(function(k){ if(c[k]!=null) o[k]=c[k]; }); return o; }
     out["p"+String(i+1).padStart(4,"0")] = {
       n: censorName(r.fullName), pos: r.position||"", dp: r.department||"", o: r.office, g: r.group,
-      st: comp(r.st, ["a","t","n"]), ws: comp(r.ws, ["c","m","per","n"]), ur: comp(r.ur, ["c","t","ty","n"]),
+      st: comp(r.st, ["a","t","n","raw","tgt"]), ws: comp(r.ws, ["c","m","per","n"]), ur: comp(r.ur, ["c","t","ty","n"]),
       s: r.score, lv: r.level, ld: r.lead ? r.lead.n : null
     };
   });
@@ -755,7 +760,7 @@ function compText(k, c, lead){
   if(c.off) return "ไม่ประเมินในกลุ่มนี้";
   if(c.na || c.p==null) return k==="ws" && c.status==="excused" ? "ยกเว้นทั้งรอบ" : "ยังไม่มีข้อมูล";
   if(lead) return c.n ? "เฉลี่ย "+c.n+" คน" : "";
-  if(k==="st") return c.t!=null ? "เข้าร่วม "+c.a+"/"+c.t+" ครั้ง" : "";
+  if(k==="st") return c.t!=null ? "เข้าร่วม "+c.a+"/"+c.t+" ครั้ง"+(c.raw!=null?" ("+c.raw+"%)":"") : "";
   if(k==="ws") return c.c!=null ? c.c+" ใบ ใน "+c.m+" เดือน (เป้า "+c.per+"/เดือน)" : "";
   if(k==="ur") return c.c!=null ? c.c+" จากเป้า "+fmt(c.t)+" เรื่อง" : "";
   return "";
@@ -859,14 +864,15 @@ function Criteria({ S }){
       <W t={"คะแนนรวม = Safety Talk "+S.weights.st+"% + WeSafe "+S.weights.ws+"% + Unsafe Report "+S.weights.ur+"%"}/>
     </div>
     <table className="crit" style={{width:"100%",borderCollapse:"collapse"}}>
-      <thead><tr><th>กลุ่ม</th><th className="c">WeSafe<br/><span className="xs">ใบ/คน/เดือน</span></th><th className="c">Unsafe<br/><span className="xs">เรื่อง/คน/ปี</span></th></tr></thead>
+      <thead><tr><th>กลุ่ม</th><th className="c">Safety Talk<br/><span className="xs">% ที่ได้เต็ม</span></th><th className="c">WeSafe<br/><span className="xs">ใบ/คน/เดือน</span></th><th className="c">Unsafe<br/><span className="xs">เรื่อง/คน/ปี</span></th></tr></thead>
       <tbody>{GROUPS.map(g=><tr key={g.id}><td><W t={g.short}/></td>
-        {g.lead ? <td className="c xs muted" colSpan={2}><W t={g.lead==="dept" ? "เฉลี่ยจาก พชง./ชชง. ในแผนก" : "เฉลี่ยจาก พชง./ชชง. ใน กฟส."}/></td> : <>
+        {g.lead ? <td className="c xs muted" colSpan={3}><W t={g.lead==="dept" ? "เฉลี่ยจาก พชง./ชชง. ในแผนก" : "เฉลี่ยจาก พชง./ชชง. ใน กฟส."}/></td> : <>
+        <td className="c">{S.groups[g.id].st>0 ? S.groups[g.id].st+"%" : <span className="muted xs">ไม่ประเมิน</span>}</td>
         <td className="c">{S.groups[g.id].ws>0 ? S.groups[g.id].ws : <span className="muted xs">ไม่ประเมิน</span>}</td>
         <td className="c">{S.groups[g.id].ur>0 ? S.groups[g.id].ur : <span className="muted xs">ไม่ประเมิน</span>}</td></>}</tr>)}</tbody>
     </table>
     <ul className="small" style={{paddingLeft:18,margin:"10px 0"}}>
-      <li><W t="Safety Talk = % การเข้าร่วม สะสมถึงวันที่คำนวณ ตามระบบลงทะเบียน"/></li>
+      <li><W t="Safety Talk = % การเข้าร่วม (สะสมถึงวันที่คำนวณ) ÷ เป้า เข้าร่วมถึงเป้า ได้คะแนนเต็ม"/></li>
       <li><W t="WeSafe = คิดคะแนนทีละเดือน (ใบงาน ÷ เป้าต่อเดือน สูงสุด 100%) แล้วเฉลี่ยทุกเดือน ไม่นับเดือนที่ได้รับยกเว้น"/></li>
       <li><W t="Unsafe Report = จำนวนเรื่อง ที่ได้รับเรื่องแล้วในรอบ ÷ เป้า สูงสุด 100% (เป้ารอบละครึ่งหนึ่ง ของเป้าทั้งปี คิดตามเวลา ที่ผ่านไปในรอบ)"/></li>
       <li><W t="ผจก.กฟส. S/XS และ หผ./ชผ. = คะแนนเฉลี่ย ของ พชง./ชชง. ในสังกัด"/></li>
@@ -1095,13 +1101,13 @@ function ScoreTab({ members, roster, settings, goMembers }){
     const rows = res.rows.map((r,i)=>({
       "ลำดับ":i+1, "หน่วยงาน":officeName(r.office), "รหัสพนักงาน":r.empId, "ชื่อ-สกุล":r.fullName, "ตำแหน่ง":r.position, "สังกัด":r.department,
       "กลุ่ม":(GROUP_BY_ID[r.group]||{}).short, "คิดจากค่าเฉลี่ย พชง./ชชง. (คน)":r.lead?r.lead.n:"",
-      "Safety Talk เข้าร่วม":r.st.a!=null?r.st.a+"/"+r.st.t:"", "Safety Talk %":r.st.p,
+      "Safety Talk เข้าร่วม (ครั้ง)":r.st.a!=null?r.st.a+"/"+r.st.t:"", "Safety Talk % เข้าร่วมจริง":r.st.raw!=null?r.st.raw:"", "Safety Talk เป้า %":r.st.tgt!=null?r.st.tgt:"", "Safety Talk คะแนน":pct(r.st),
       "WeSafe ใบงานรวม":r.ws.c!=null?r.ws.c:"", "WeSafe จำนวนเดือน":r.ws.m!=null?r.ws.m:"", "WeSafe เป้า/เดือน":r.ws.per!=null?r.ws.per:"", "WeSafe % (เฉลี่ยรายเดือน)":pct(r.ws),
       "Unsafe เรื่อง":r.ur.c!=null?r.ur.c:"", "Unsafe เป้า ณ วันคำนวณ":r.ur.t!=null?r.ur.t:"", "Unsafe เป้าทั้งปี":r.ur.ty!=null?r.ur.ty:"", "Unsafe %":pct(r.ur),
       "คะแนนรวม (ผลการดำเนินงาน PEATA)":r.score, "ระดับ":r.level, "หมายเหตุ":r.warn.join(" / ")
     }));
     const ws = XLSX.utils.json_to_sheet(rows);
-    ws["!cols"] = [5,16,12,28,14,16,18,12,12,10,10,10,10,12,10,12,10,10,14,7,34].map(w=>({ wch:w }));
+    ws["!cols"] = [5,16,12,28,14,16,18,12,12,12,10,10,10,10,10,12,10,12,10,10,14,7,34].map(w=>({ wch:w }));
     /* WeSafe รายเดือน: ใบงาน (คะแนนเดือนนั้น) */
     const mcols = roundMonths(round).map(x=>x.m);
     const wsm = XLSX.utils.aoa_to_sheet([["หน่วยงาน","ชื่อ-สกุล","กลุ่ม","เป้า/เดือน",...mcols.map(m=>TH_MON[m]),"เฉลี่ย %"],
@@ -1112,8 +1118,9 @@ function ScoreTab({ members, roster, settings, goMembers }){
       ["คะแนนการมีส่วนร่วมด้านความปลอดภัย การประเมิน"+round.title],["ช่วงประเมิน", round.label],["ข้อมูลถึงวันที่", thDate(res.asOf)],
       ["น้ำหนัก","Safety Talk "+S.weights.st+"% · WeSafe "+S.weights.ws+"% · Unsafe Report "+S.weights.ur+"%"],
       ["เกณฑ์ระดับ 1–5", S.levels.join(" / ")], [],
-      ["กลุ่ม","WeSafe ใบ/คน/เดือน","Unsafe เรื่อง/คน/ปี"], ...GROUPS.map(g=>g.lead ? [g.short, "เฉลี่ยจาก พชง./ชชง. ใน"+(g.lead==="dept"?"แผนก":" กฟส."), ""] : [g.short, S.groups[g.id].ws, S.groups[g.id].ur]),
-      [], ["WeSafe","คิดคะแนนทีละเดือน (ใบงาน ÷ เป้าต่อเดือน สูงสุด 100%) แล้วเฉลี่ยทุกเดือน"],
+      ["กลุ่ม","Safety Talk % ที่ได้เต็ม","WeSafe ใบ/คน/เดือน","Unsafe เรื่อง/คน/ปี"], ...GROUPS.map(g=>g.lead ? [g.short, "เฉลี่ยจาก พชง./ชชง. ใน"+(g.lead==="dept"?"แผนก":" กฟส."), "", ""] : [g.short, S.groups[g.id].st, S.groups[g.id].ws, S.groups[g.id].ur]),
+      [], ["Safety Talk","% เข้าร่วม ÷ เป้า (เข้าร่วมถึงเป้า = เต็ม 100%)"],
+      ["WeSafe","คิดคะแนนทีละเดือน (ใบงาน ÷ เป้าต่อเดือน สูงสุด 100%) แล้วเฉลี่ยทุกเดือน"],
       ["Unsafe Report","เป้าของรอบ = ครึ่งหนึ่งของเป้าทั้งปี คิดตามสัดส่วนเวลาที่ผ่านไปในรอบ"]
     ]);
     const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, "คะแนน"); XLSX.utils.book_append_sheet(wb, wsm, "WeSafe รายเดือน"); XLSX.utils.book_append_sheet(wb, info, "เกณฑ์");
@@ -1167,7 +1174,7 @@ function ScoreTab({ members, roster, settings, goMembers }){
             <td className="nw">{officeName(r.office)}</td>
             <td><b><W t={r.fullName}/></b><div className="xs muted"><W t={[r.position,r.department].filter(Boolean).join(" · ")}/></div></td>
             <td className="nw">{(GROUP_BY_ID[r.group]||{}).short}{r.lead && <div className="xs muted">เฉลี่ยจาก {r.lead.n} คน</div>}</td>
-            <td className="c"><CellComp c={r.st} sub={r.lead ? "เฉลี่ย "+(r.st.n||0)+" คน" : (r.st.a!=null?r.st.a+"/"+r.st.t+" ครั้ง":"")}/></td>
+            <td className="c"><CellComp c={r.st} sub={r.lead ? "เฉลี่ย "+(r.st.n||0)+" คน" : (r.st.a!=null?r.st.a+"/"+r.st.t+" ครั้ง ("+r.st.raw+"%)":"")}/></td>
             <td className="c"><CellComp c={r.ws} sub={r.lead ? "เฉลี่ย "+(r.ws.n||0)+" คน" : (r.ws.c!=null?r.ws.c+" ใบ/"+r.ws.m+" ด.":"")}/></td>
             <td className="c"><CellComp c={r.ur} sub={r.lead ? "เฉลี่ย "+(r.ur.n||0)+" คน" : (r.ur.c!=null?r.ur.c+"/"+fmt(r.ur.t)+" เรื่อง":"")}/></td>
             <td className="c b" style={{fontSize:15}}>{fmt(r.score,2)}</td>
@@ -1465,13 +1472,15 @@ function SettingsTab({ settings, cfg }){
       <h2>เป้าหมายรายกลุ่ม</h2>
       <div className="xs muted" style={{marginBottom:6}}><W t="ใส่ 0 = ไม่ประเมินกิจกรรมนั้นในกลุ่มนี้ (น้ำหนักจะเฉลี่ยไปกิจกรรมอื่น)"/></div>
       <div className="tblw" style={{maxHeight:"none"}}><table className="tbl">
-        <thead><tr><th>กลุ่ม</th><th className="c">WeSafe<br/><span className="xs">ใบ/คน/เดือน</span></th><th className="c">Unsafe<br/><span className="xs">เรื่อง/คน/ปี</span></th></tr></thead>
+        <thead><tr><th>กลุ่ม</th><th className="c">Safety Talk<br/><span className="xs">% เข้าร่วม ที่ได้เต็ม</span></th><th className="c">WeSafe<br/><span className="xs">ใบ/คน/เดือน</span></th><th className="c">Unsafe<br/><span className="xs">เรื่อง/คน/ปี</span></th></tr></thead>
         <tbody>{GROUPS.map(g=><tr key={g.id}><td><b>{g.short}</b><div className="xs muted"><W t={g.name}/></div></td>
-          {g.lead ? <td className="c xs muted" colSpan={2}><W t={g.lead==="dept" ? "ไม่ต้องตั้งเป้า — คะแนน = ค่าเฉลี่ยของ พชง./ชชง. ในแผนกเดียวกัน" : "ไม่ต้องตั้งเป้า — คะแนน = ค่าเฉลี่ยของ พชง./ชชง. ใน กฟส. นั้น"}/></td> : <>
+          {g.lead ? <td className="c xs muted" colSpan={3}><W t={g.lead==="dept" ? "ไม่ต้องตั้งเป้า — คะแนน = ค่าเฉลี่ยของ พชง./ชชง. ในแผนกเดียวกัน" : "ไม่ต้องตั้งเป้า — คะแนน = ค่าเฉลี่ยของ พชง./ชชง. ใน กฟส. นั้น"}/></td> : <>
+          <td className="c"><input className="inp num" type="number" min="0" max="100" value={S.groups[g.id].st} onChange={e=>setG(g.id,"st",e.target.value)}/></td>
           <td className="c"><input className="inp num" type="number" min="0" value={S.groups[g.id].ws} onChange={e=>setG(g.id,"ws",e.target.value)}/></td>
           <td className="c"><input className="inp num" type="number" min="0" value={S.groups[g.id].ur} onChange={e=>setG(g.id,"ur",e.target.value)}/></td></>}</tr>)}</tbody>
       </table></div>
       <ul className="xs muted" style={{paddingLeft:18,margin:"10px 0 0"}}>
+        <li><W t="Safety Talk: เข้าร่วมถึงเป้า (เช่น 80%) ได้คะแนนเต็ม 100 ต่ำกว่าเป้าคิดตามสัดส่วน เช่น เข้า 60% จากเป้า 80% = 75 คะแนน"/></li>
         <li><W t="WeSafe: คิดคะแนนทีละเดือน (ใบงาน ÷ เป้าต่อเดือน สูงสุด 100%) แล้วเฉลี่ยทุกเดือน"/></li>
         <li><W t="Unsafe Report: เป้าของรอบ = ครึ่งหนึ่งของเป้าทั้งปี คิดตามสัดส่วนเวลา ที่ผ่านไปในรอบ"/></li>
       </ul>
