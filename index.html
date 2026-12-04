@@ -302,7 +302,8 @@ var SKIP_DEPT = { "ผบร":1, "ผสน":1, "ผคพ":1, "ผบง":1 };
 function isStaff(type, position){
   var t = cleanStr(type);
   if(t) return /^(พนักงาน|ลูกจ้าง)/.test(t);
-  return !SKIP_POS_RE.test(cleanStr(position));
+  var p = cleanStr(position);                 /* ไม่มีทั้งประเภทและตำแหน่ง → ไม่รู้ว่าเป็นใคร ไม่ดึง */
+  return !!p && !SKIP_POS_RE.test(p);
 }
 function isSkippedDept(dept){ return !!SKIP_DEPT[cleanStr(dept).replace(/[\s.]/g,"")]; }
 
