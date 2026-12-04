@@ -339,6 +339,7 @@ function parseRosterTable(rows, tabTitle){
     if(seen[key]){ out.skipped++; continue; }
     seen[key] = 1;
     p.key = key;
+    p.ord = k;                                   /* ลำดับแถวใน Google Sheet — ใช้เรียงรายชื่อ */
     out.people.push(p);
   }
   return out;
@@ -617,13 +618,10 @@ function computeScores(inp){
     if(!subs.length) row.warn.push(byDept ? "ไม่พบ พชง./ชชง. ที่เลือกไว้ ในแผนกเดียวกัน" : "ไม่พบ พชง./ชชง. ที่เลือกไว้ ในหน่วยงานนี้");
   });
 
-  rows.sort(function(a,b){
-    var oa=(OFFICE_BY_ID[a.office]||{order:99}).order, ob=(OFFICE_BY_ID[b.office]||{order:99}).order;
-    if(oa!==ob) return oa-ob;
-    var ga=(GROUP_BY_ID[a.group]||{order:9}).order, gb=(GROUP_BY_ID[b.group]||{order:9}).order;
-    if(ga!==gb) return ga-gb;
-    return stripPrefix(a.fullName).localeCompare(stripPrefix(b.fullName), "th");
-  });
+  /* เรียงตามหน่วยงาน แล้วตามลำดับแถวใน Google Sheet */
+  var ordOf = {}; roster.forEach(function(p){ if(p && p.key && p.ord!=null && ordOf[p.key]==null) ordOf[p.key] = p.ord; });
+  rows.forEach(function(r){ var m = members[r.key]||{}; r.ord = m.ord!=null ? m.ord : ordOf[r.key]; });
+  rows.sort(bySheetOrder);
 
   if(ws){
     var memberOffices = {}; rows.forEach(function(r){ memberOffices[r.office]=1; });
@@ -631,6 +629,17 @@ function computeScores(inp){
       .map(function(n){ return wsNameInfo[n]; }).sort(function(a,b){ return b.total-a.total; });
   }
   return { rows:rows, diag:diag, settings:S, round:round, asOf:endEff };
+}
+
+/* เรียงรายชื่อ: หน่วยงาน → ลำดับแถวใน Google Sheet → (ไม่มีลำดับ) กลุ่ม → ชื่อ */
+function bySheetOrder(a, b){
+  var oa=(OFFICE_BY_ID[a.office]||{order:99}).order, ob=(OFFICE_BY_ID[b.office]||{order:99}).order;
+  if(oa!==ob) return oa-ob;
+  var ra = a.ord==null ? 1e9 : Number(a.ord), rb = b.ord==null ? 1e9 : Number(b.ord);
+  if(ra!==rb) return ra-rb;
+  var ga=(GROUP_BY_ID[a.group]||{order:9}).order, gb=(GROUP_BY_ID[b.group]||{order:9}).order;
+  if(ga!==gb) return ga-gb;
+  return stripPrefix(a.fullName).localeCompare(stripPrefix(b.fullName), "th");
 }
 
 /* ── ข้อมูลที่เผยแพร่บนหน้าสาธารณะ (ชื่อเซ็นเซอร์แล้ว ไม่มีรหัสพนักงาน) ── */
@@ -1038,7 +1047,7 @@ async function fetchSources(round, onStep){
 function flatRoster(roster){
   const a = [];
   Object.keys(roster||{}).forEach(o=>Object.keys(roster[o]||{}).forEach(k=>a.push({ key:k, office:o, ...roster[o][k] })));
-  return a;
+  return a.sort(bySheetOrder);
 }
 
 /* ── แท็บคะแนน ── */
@@ -1301,7 +1310,7 @@ function MembersTab({ members, roster, rosterMeta, cfg, goSettings }){
       const d = draft[k];
       if(!d.sel){ u[k] = null; return; }
       const p = people.find(x=>x.key===k) || members[k];
-      u[k] = { empId:p.empId||"", fullName:p.fullName, position:p.position||"", department:p.department||"", office:p.office, group:d.group||"G4", wsAlias:(d.wsAlias||"").trim() };
+      u[k] = { empId:p.empId||"", fullName:p.fullName, position:p.position||"", department:p.department||"", office:p.office, ord:p.ord!=null?p.ord:null, group:d.group||"G4", wsAlias:(d.wsAlias||"").trim() };
     });
     setBusy("save");
     try{ await db.ref("admin/members").update(u); setDraft({}); setMsg({ k:"ok", t:"บันทึกแล้ว "+changed.length+" รายการ" }); }
@@ -1317,7 +1326,7 @@ function MembersTab({ members, roster, rosterMeta, cfg, goSettings }){
     parsed.forEach(t=>{
       skipType += t.skipType||0; skipDept += t.skipDept||0;
       tabsInfo.push({ title:t.title, office:t.office||"", n:t.people.length, noOffice:t.noOffice });
-      t.people.forEach(p=>{ const o=p.office; (R[o]=R[o]||{})[p.key] = { empId:p.empId, fullName:p.fullName, position:p.position, department:p.department }; total++; });
+      t.people.forEach(p=>{ const o=p.office; (R[o]=R[o]||{})[p.key] = { empId:p.empId, fullName:p.fullName, position:p.position, department:p.department, ord:p.ord }; total++; });
     });
     if(!total) throw new Error("ไม่พบรายชื่อในไฟล์ — ตรวจว่าแต่ละแท็บมีหัวคอลัมน์ “ชื่อ-สกุล” และชื่อแท็บเป็นชื่อหน่วยงาน");
     const flat = flatRoster(R), byKey = {}, byName = {};
@@ -1330,7 +1339,7 @@ function MembersTab({ members, roster, rosterMeta, cfg, goSettings }){
       const m = members[k]; let p = byKey[k];
       /* คีย์เดิมไม่อยู่ในรายชื่อใหม่ (เช่น เพิ่งมีรหัสพนักงาน) → ย้ายไปคีย์ใหม่ ถ้าชื่อตรงกันคนเดียว และคีย์ใหม่ยังไม่มีเจ้าของ */
       if(!p){ const c = byName[normName(m.fullName)]||[]; if(c.length===1 && !claimed[c[0].key]){ p=c[0]; claimed[p.key]=1; u["admin/members/"+k]=null; moved++; } }
-      if(p){ u["admin/members/"+p.key] = { ...m, empId:p.empId||"", fullName:p.fullName, position:p.position||"", department:p.department||"", office:p.office }; refreshed++; }
+      if(p){ u["admin/members/"+p.key] = { ...m, empId:p.empId||"", fullName:p.fullName, position:p.position||"", department:p.department||"", office:p.office, ord:p.ord!=null?p.ord:null }; refreshed++; }
     });
     await db.ref().update(u);
     setDraft({});
