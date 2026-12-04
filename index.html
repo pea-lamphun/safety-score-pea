@@ -235,15 +235,18 @@ function censorName(full){
 }
 function maskKey(full){ var c=censorName(full); return /\*\*\*$/.test(c) ? normName(c) : ""; }
 
-/* ── แนะนำกลุ่มจากตำแหน่ง (แอดมินแก้ได้เสมอ) ── */
-var NON_TECH_DEPT = /(บร|บช|สน|บห|คพ|บง|กง|บญ|ธก|บค|บส)\.?/;
-function suggestGroup(position, fullName, csnSet){
-  var p = cleanStr(position);
+/* ── แนะนำกลุ่มจากตำแหน่ง + สังกัด (แอดมินแก้ได้เสมอ) ──
+   แผนกที่ไม่ใช่สายช่าง: ผบร. ผสน. ผคพ. ผบง. ผบห. ผบช. (หผ./ชผ. ของแผนกเหล่านี้ไม่แนะนำ) */
+var NON_TECH_DEPT_RE = /^ผ(บร|สน|คพ|บง|บห|บช)\.?$/;
+function suggestGroup(position, fullName, csnSet, department){
+  var p = cleanStr(position), d = cleanStr(department).replace(/\s+/g,"");
   if(!p) return "";
   if(/วศก\.|วิศวกร/.test(p)) return "G2";
   if(/^(หผ|ชผ)\.|หัวหน้าแผนก|ผู้ช่วยหัวหน้าแผนก/.test(p)){
-    var m = p.match(/^(หผ|ชผ)\.\s*(\(ฉ\))?\s*([ก-ฮ]{2,3})\.?/);
-    if(m && m[3] && /^(บร|บช|สน|บห|คพ|บง|กง|บญ|ธก)$/.test(m[3])) return "";
+    if(/^หผ\.\s*\(ฉ\)/.test(p)) return "";
+    var m = p.match(/^(หผ|ชผ)\.\s*([ก-ฮ]{2,3})\.?/);
+    var dept = m && m[2] ? "ผ"+m[2] : d;
+    if(NON_TECH_DEPT_RE.test(dept)) return "";
     return "G1";
   }
   if(/พชง\.|พนักงานช่าง|ชชง/.test(p)){
@@ -279,7 +282,7 @@ function rosterCols(hdr){
     id:    find(/รหัส|เลขประจำตัว|emp|^id$/),
     pos:   find(/ตำแหน่ง|position/),
     dept:  find(/สังกัด|แผนก|dept/),
-    off:   find(/หน่วยงาน|การไฟฟ้า|office/)
+    off:   find(/หน่วยงาน|การไฟฟ้า|^กฟฟ|office/)
   };
   c.name = c.full>=0 ? c.full : (c.first>=0 ? -1 : find(/^ชื่อ|name/, /หน่วยงาน|แผนก|สังกัด|ตำแหน่ง|การไฟฟ้า|ชื่อเล่น/));
   return c;
@@ -1189,14 +1192,14 @@ function MembersTab({ members, roster, rosterMeta, cfg, goSettings }){
   const changed = Object.keys(draft).filter(k=>{ const d=draft[k], m=members[k];
     return m ? (!d.sel || d.group!==m.group || (d.wsAlias||"")!==(m.wsAlias||"")) : d.sel; });
   const setP = (p, patch) => setDraft(d=>{ const cur = d[p.key] || state(p.key); const nx = { ...cur, ...patch };
-    if(nx.sel && !nx.group) nx.group = suggestGroup(p.position, p.fullName, csn) || "G4"; return { ...d, [p.key]:nx }; });
+    if(nx.sel && !nx.group) nx.group = suggestGroup(p.position, p.fullName, csn, p.department) || "G4"; return { ...d, [p.key]:nx }; });
 
   const offPeople = people.filter(p=>p.office===off);
   const nq = q.replace(/\s+/g,"").toLowerCase();
   const shown = offPeople.filter(p=>{
     const s = state(p.key);
     if(view==="sel" && !s.sel) return false;
-    if(view==="sug" && !suggestGroup(p.position, p.fullName, csn)) return false;
+    if(view==="sug" && !suggestGroup(p.position, p.fullName, csn, p.department)) return false;
     if(nq && !(normName(p.fullName).includes(nq) || String(p.position).toLowerCase().includes(nq) || String(p.empId).includes(nq))) return false;
     return true;
   });
@@ -1205,7 +1208,7 @@ function MembersTab({ members, roster, rosterMeta, cfg, goSettings }){
 
   const tickSuggested = ()=>{
     const d = { ...draft }; let n=0;
-    offPeople.forEach(p=>{ const g = suggestGroup(p.position, p.fullName, csn); const s = d[p.key] || state(p.key); if(g && !s.sel){ d[p.key] = { ...s, sel:true, group:s.group||g }; n++; } });
+    offPeople.forEach(p=>{ const g = suggestGroup(p.position, p.fullName, csn, p.department); const s = d[p.key] || state(p.key); if(g && !s.sel){ d[p.key] = { ...s, sel:true, group:s.group||g }; n++; } });
     setDraft(d); setMsg({ k:"info", t:"ติ๊กเพิ่ม "+n+" คน ตามตำแหน่ง (ยังไม่บันทึก) — ตรวจกลุ่มอีกครั้ง โดยเฉพาะ พชง. ที่คุมงานก่อสร้าง" });
   };
   const clearOffice = ()=>{
@@ -1303,7 +1306,7 @@ function MembersTab({ members, roster, rosterMeta, cfg, goSettings }){
       </div>
       {offPeople.length===0 && <div className="center muted" style={{padding:20}}><W t="ยังไม่มีรายชื่อของหน่วยงานนี้ — กดดึงรายชื่อด้านบน"/></div>}
       {shown.map(p=>{
-        const s = state(p.key), sug = suggestGroup(p.position, p.fullName, csn);
+        const s = state(p.key), sug = suggestGroup(p.position, p.fullName, csn, p.department);
         return <div key={p.key} className={"mrow"+(s.sel?" on":"")}>
           <input type="checkbox" checked={!!s.sel} onChange={e=>setP(p,{ sel:e.target.checked })}/>
           <div style={{flex:1,minWidth:0}}>
