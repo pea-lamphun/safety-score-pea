@@ -1,0 +1,1410 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#4A1F6E">
+<title>คะแนนการมีส่วนร่วมด้านความปลอดภัย - PEA ลำพูน</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --pea:#5B2B82; --pea-d:#3E1A5C; --pea-2:#7A4AA3; --pea-50:#F5F0FA; --pea-100:#EADFF4; --pea-200:#D4BFE8;
+  --gold:#C49A3A; --ink:#1E1A24; --ink-2:#4A4453; --muted:#6E6779; --line:#E6DFEE; --bg:#F7F4FA;
+  --ok:#15803D; --warn:#B45309; --err:#B91C1C;
+  --st:#0E7490; --ws:#4338CA; --ur:#BE123C;
+  --r:14px; --r-s:9px;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{font-family:'Sarabun','Noto Sans Thai','Leelawadee UI',Tahoma,sans-serif;background:var(--bg);color:var(--ink);font-size:15px;line-height:1.55;-webkit-text-size-adjust:100%}
+button,input,select,textarea{font-family:inherit;font-size:inherit;color:inherit}
+a{color:var(--pea)}
+.nw{white-space:nowrap}
+.muted{color:var(--muted)}
+.small{font-size:13px}
+.xs{font-size:12px}
+.b{font-weight:700}
+.wrap{max-width:1100px;margin:0 auto;padding:14px}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.sp{flex:1}
+.top{background:linear-gradient(135deg,var(--pea-d),var(--pea) 60%,var(--pea-2));color:#fff;padding:16px 0 18px;border-bottom:3px solid var(--gold)}
+.top .wrap{padding-top:0;padding-bottom:0}
+.brand{display:flex;gap:12px;align-items:center}
+.logo{width:44px;height:44px;border-radius:12px;background:rgba(255,255,255,.14);display:flex;align-items:center;justify-content:center;flex:none}
+.top h1{margin:0;font-size:19px;line-height:1.35;font-weight:800}
+.top .sub{font-size:13px;opacity:.85}
+.card{background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:14px;margin-bottom:12px}
+.card h2{margin:0 0 8px;font-size:16.5px;font-weight:800;color:var(--pea-d)}
+.card h3{margin:0 0 6px;font-size:15px;font-weight:700}
+.btn{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:#fff;color:var(--ink);text-decoration:none;border-radius:10px;padding:8px 14px;font-weight:600;cursor:pointer;line-height:1.3;min-height:40px}
+.btn:hover{border-color:var(--pea-200)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.btn.pri{background:var(--pea);border-color:var(--pea);color:#fff}
+.btn.pri:hover{background:var(--pea-d)}
+.btn.gold{background:var(--gold);border-color:var(--gold);color:#fff}
+.btn.danger{color:var(--err);border-color:#F3C9C9}
+.btn.sm{padding:5px 10px;min-height:32px;font-size:13.5px;border-radius:8px}
+.btn.ghost{background:transparent;border-color:transparent}
+.inp,.sel{border:1px solid var(--line);border-radius:9px;padding:8px 10px;background:#fff;min-height:40px;width:100%}
+.inp:focus,.sel:focus{outline:2px solid var(--pea-200);border-color:var(--pea-200)}
+.inp.num{width:84px;text-align:center}
+label.lb{display:block;font-size:13px;font-weight:600;color:var(--ink-2);margin:0 0 4px}
+.tabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px;scrollbar-width:thin}
+.tab{flex:none;border:1px solid var(--line);background:#fff;border-radius:999px;padding:6px 14px;font-weight:600;cursor:pointer;white-space:nowrap;font-size:14px}
+.tab.on{background:var(--pea);border-color:var(--pea);color:#fff}
+.tab .cnt{font-size:12px;opacity:.8;margin-left:4px}
+.navtabs{display:flex;gap:4px;margin-top:12px;overflow-x:auto}
+.navtab{flex:none;border:0;background:rgba(255,255,255,.12);color:#fff;border-radius:10px 10px 0 0;padding:8px 16px;font-weight:700;cursor:pointer;white-space:nowrap}
+.navtab.on{background:#fff;color:var(--pea-d)}
+.msg{border-radius:10px;padding:10px 12px;font-size:14px;margin-bottom:10px;border:1px solid}
+.msg.ok{background:#F0FDF4;border-color:#BBF7D0;color:#14532D}
+.msg.err{background:#FEF2F2;border-color:#FECACA;color:#7F1D1D}
+.msg.warn{background:#FFFBEB;border-color:#FDE68A;color:#78350F}
+.msg.info{background:var(--pea-50);border-color:var(--pea-100);color:var(--pea-d)}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:12px}
+.stat{background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:12px;text-align:center}
+.stat .v{font-size:24px;font-weight:800;color:var(--pea-d);line-height:1.2}
+.stat .l{font-size:12.5px;color:var(--muted)}
+.lv{display:inline-flex;align-items:center;justify-content:center;border-radius:999px;padding:2px 10px;font-size:12.5px;font-weight:700;color:#fff;white-space:nowrap}
+.lv5{background:#166534}.lv4{background:#16A34A}.lv3{background:#65A30D}.lv2{background:#D97706}.lv1{background:#EA580C}.lv0{background:#DC2626}.lvn{background:#9CA3AF}
+.chip{display:inline-flex;align-items:center;gap:4px;border-radius:999px;padding:1px 9px;font-size:12px;font-weight:600;background:var(--pea-50);color:var(--pea-d);border:1px solid var(--pea-100);white-space:nowrap}
+.chip.w{background:#FFFBEB;color:#92400E;border-color:#FDE68A}
+.chip.e{background:#FEF2F2;color:#991B1B;border-color:#FECACA}
+.chip.g{background:#F3F4F6;color:#4B5563;border-color:#E5E7EB}
+.chip.wr{white-space:normal;border-radius:10px}
+.list{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.pc{background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:12px 13px}
+.pc-h{display:flex;gap:10px;align-items:flex-start}
+.pc-name{font-weight:700;font-size:15.5px;line-height:1.35}
+.pc-sub{font-size:12.5px;color:var(--muted);margin-top:2px}
+.pc-score{margin-left:auto;text-align:right;flex:none}
+.pc-score .n{font-size:24px;font-weight:800;line-height:1.1;color:var(--pea-d)}
+.cp{margin-top:8px}
+.cp-h{display:flex;justify-content:space-between;gap:8px;font-size:13px}
+.cp-h .t{font-weight:600}
+.bar{height:7px;background:#EEE9F3;border-radius:99px;overflow:hidden;margin-top:3px}
+.bar i{display:block;height:100%;border-radius:99px}
+.obar{display:flex;align-items:center;gap:8px;margin:6px 0}
+.obar .nm{width:122px;flex:none;font-size:13.5px;font-weight:600;text-align:right}
+.obar .tr{flex:1;height:18px;background:#EEE9F3;border-radius:6px;overflow:hidden}
+.obar .tr i{display:block;height:100%;background:var(--pea-2)}
+.obar .vv{width:70px;flex:none;font-size:13px;font-weight:700}
+.tblw{overflow:auto;border:1px solid var(--line);border-radius:var(--r-s);background:#fff;max-height:70vh}
+table.tbl{border-collapse:collapse;width:100%;font-size:13.5px}
+.tbl th{position:sticky;top:0;background:var(--pea-50);color:var(--pea-d);font-weight:700;text-align:left;padding:8px;border-bottom:1px solid var(--line);white-space:nowrap;z-index:1}
+.tbl td{padding:7px 8px;border-bottom:1px solid #F0EBF5;vertical-align:top}
+.tbl tr:hover td{background:#FCFAFE}
+.tbl .c{text-align:center}
+.tbl .r{text-align:right}
+.mrow{display:flex;gap:10px;align-items:flex-start;padding:9px 10px;border-bottom:1px solid #F0EBF5}
+.mrow.on{background:#FBF8FE}
+.mrow input[type=checkbox]{width:20px;height:20px;margin-top:2px;accent-color:var(--pea);flex:none}
+.savebar{position:sticky;bottom:0;background:#fff;border-top:2px solid var(--gold);padding:10px 14px;display:flex;gap:10px;align-items:center;box-shadow:0 -6px 18px rgba(0,0,0,.06);z-index:5;border-radius:12px 12px 0 0}
+.crit td,.crit th{padding:6px 8px;border-bottom:1px solid var(--line);font-size:13.5px}
+.crit th{background:var(--pea-50);color:var(--pea-d);text-align:left}
+.crit .c{text-align:center}
+.spin{display:inline-block;width:16px;height:16px;border:2.5px solid var(--pea-100);border-top-color:var(--pea);border-radius:50%;animation:sp .8s linear infinite;vertical-align:-3px}
+@keyframes sp{to{transform:rotate(360deg)}}
+.center{text-align:center}
+.foot{text-align:center;color:var(--muted);font-size:12.5px;padding:18px 10px 28px}
+details.dg summary{cursor:pointer;font-weight:700;color:var(--pea-d)}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;font-size:13.5px}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media (max-width:760px){
+  .stats{grid-template-columns:repeat(2,1fr)}
+  .list{grid-template-columns:1fr}
+  .g2{grid-template-columns:1fr}
+  .top h1{font-size:17px}
+  .obar .nm{width:104px;font-size:12.5px}
+  .wrap{padding:10px}
+}
+</style>
+<!-- React / Babel (ล็อก Babel ที่ v7 — v8 ทำให้ JSX พัง) / SheetJS / Firebase 9.23.0 compat -->
+<script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+<script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+<script src="https://unpkg.com/@babel/standalone@7/babel.min.js"></script>
+<script src="https://cdn.sheetjs.com/xlsx-0.20.1/package/dist/xlsx.full.min.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+</head>
+<body>
+<div id="root"><div style="padding:40px;text-align:center;color:#888">กำลังโหลด…</div></div>
+
+<!-- ═══════════ ส่วนคำนวณ (JavaScript ธรรมดา — ทดสอบแยกได้) ═══════════ -->
+<script id="core">
+/* ── หน่วยงาน 10 แห่ง (id เดียวกับระบบลงทะเบียน Safety Talk) ── */
+var OFFICES = [
+  { id:"lampun",        name:"กฟจ.ลำพูน",         bare:"ลำพูน", abbr:"ลพ" },
+  { id:"pasang",        name:"กฟส.ป่าซาง",        bare:"ป่าซาง", abbr:"ปซ" },
+  { id:"banhong",       name:"กฟส.บ้านโฮ่ง",      bare:"บ้านโฮ่ง", abbr:"บฮ" },
+  { id:"li",            name:"กฟส.ลี้",            bare:"ลี้" },
+  { id:"banthi",        name:"กฟส.บ้านธิ",        bare:"บ้านธิ", abbr:"บธ" },
+  { id:"maeta",         name:"กฟส.แม่ทา",         bare:"แม่ทา" },
+  { id:"nakornchadee",  name:"กฟส.นครเจดีย์",     bare:"นครเจดีย์" },
+  { id:"wiangnonglong", name:"กฟส.เวียงหนองล่อง", bare:"เวียงหนองล่อง" },
+  { id:"thunghuachang", name:"กฟส.ทุ่งหัวช้าง",   bare:"ทุ่งหัวช้าง" },
+  { id:"maetuen",       name:"กฟส.แม่ตืน",        bare:"แม่ตืน" }
+];
+var OFFICE_BY_ID = {}; OFFICES.forEach(function(o,i){ o.order=i; OFFICE_BY_ID[o.id]=o; });
+function officeName(id){ return (OFFICE_BY_ID[id]||{}).name || id || "-"; }
+
+/* ── กลุ่มผู้ถูกประเมิน ── */
+var GROUPS = [
+  { id:"G1", short:"หผ./ชผ.",            name:"หัวหน้าแผนก / ผู้ช่วยหัวหน้าแผนก" },
+  { id:"G2", short:"วศก.",               name:"วิศวกร" },
+  { id:"G3", short:"พชง. คุมงานก่อสร้าง", name:"พนักงานช่าง ที่คุมชุดงานก่อสร้าง" },
+  { id:"G4", short:"พชง. อื่นๆ",          name:"พนักงานช่าง อื่นๆ" }
+];
+var GROUP_BY_ID = {}; GROUPS.forEach(function(g,i){ g.order=i; GROUP_BY_ID[g.id]=g; });
+
+/* ── ค่าตั้งต้นของเกณฑ์ (ทดลอง — รอมติที่ประชุม แก้ได้ที่หน้าตั้งค่า) ── */
+var DEFAULT_SETTINGS = {
+  weights: { st:40, ws:30, ur:30 },
+  wsMode: "ratio",                     /* ratio = ใบงานรวม ÷ (เป้า × เดือน) · months = สัดส่วนเดือนที่ถึงเป้า */
+  levels: [60, 70, 80, 90, 100],       /* คะแนนขั้นต่ำของระดับ 1–5 (เทียบ "งานสำเร็จถูกต้อง" ใน PEATA) */
+  groups: {
+    G1: { ws:2,  ur:2 },
+    G2: { ws:2,  ur:2 },
+    G3: { ws:16, ur:3 },
+    G4: { ws:4,  ur:2 }
+  },
+  confirmed: false
+};
+
+/* ── ตัวช่วยข้อความ / ชื่อ ── */
+var INVISIBLE_RE = /[­᠎​-‏‪-‮⁠-⁤﻿]/g;
+var PREFIX_RE = /^(นางสาว|น\.ส\.|นาง|นาย|ว่าที่\s?ร\.ต\.(ญ\.)?|ดร\.)\s*/;
+function cleanStr(v){
+  var s = String(v==null ? "" : v);
+  try{ s = s.normalize("NFC"); }catch(e){}
+  return s.replace(INVISIBLE_RE,"").replace(/\s+/g," ").trim();
+}
+function stripPrefix(n){ return cleanStr(n).replace(PREFIX_RE,"").trim(); }
+function normName(n){ return stripPrefix(n).replace(/\s+/g,"").toLowerCase(); }
+function thaiDigits(s){ return String(s).replace(/[๐-๙]/g, function(d){ return String("๐๑๒๓๔๕๖๗๘๙".indexOf(d)); }); }
+function normEmpId(v){
+  if(v==null) return "";
+  var s = String(v);
+  try{ s = s.normalize("NFKC"); }catch(e){}
+  return thaiDigits(s.replace(INVISIBLE_RE,"")).toUpperCase().replace(/[^0-9A-Z]/g,"");
+}
+function hash36(s){ var h=5381; s=String(s); for(var i=0;i<s.length;i++){ h=((h<<5)+h+s.charCodeAt(i))|0; } return (h>>>0).toString(36); }
+/* คีย์ประจำตัวคน: รหัสพนักงาน ถ้าไม่มีใช้ชื่อ */
+function personKey(p){
+  var e = normEmpId(p && p.empId);
+  if(e.length>=4) return "e"+e;
+  return "n"+hash36(normName(p && p.fullName));
+}
+
+/* ── เซ็นเซอร์นามสกุล (แพตเทิร์นเดียวกับ Safety Talk / PPE / Unsafe Report) ──
+   "นายเกียรติพงษ์ นุ่มนวล" → "นายเกียรติพงษ์ นุ่ม***" */
+var TH_CONS = "กขฃคฅฆงจฉชซฌญฎฏฐฑฒณดตถทธนบปผฝพฟภมยรลวศษสหฬอฮ";
+var TH_MARK = "ิีึืัุู็่้๊๋์ํ";
+function firstSyllable(w){
+  function cut(need){
+    var c=0, end=-1;
+    for(var i=0;i<w.length;i++){
+      var ch=w[i];
+      if(TH_CONS.indexOf(ch)<0) continue;
+      if(i>0 && (ch==="อ"||ch==="ว") && TH_CONS.indexOf(w[i-1])>=0) continue;
+      c++; if(c===need){ end=i+1; break; }
+    }
+    if(end<0) return -1;
+    while(end<w.length && TH_MARK.indexOf(w[end])>=0) end++;
+    return end;
+  }
+  var e = cut(2);
+  if(e<0 || e>=w.length) e = cut(1);
+  if(e<0 || e>=w.length) e = Math.max(1, Math.min(w.length-1, 2));
+  return w.slice(0,e);
+}
+function censorName(full){
+  var s = cleanStr(full);
+  if(!s) return "";
+  if(/\*\*\*$/.test(s)) return s;
+  var parts = s.split(/\s+/);
+  if(parts.length<2) return s;
+  var last = parts[parts.length-1];
+  if(last.length<=1) return s;
+  var keep = /[฀-๿]/.test(last) ? firstSyllable(last) : last.slice(0, Math.min(3,last.length-1));
+  return parts.slice(0,-1).join(" ")+" "+keep+"***";
+}
+function maskKey(full){ var c=censorName(full); return /\*\*\*$/.test(c) ? normName(c) : ""; }
+
+/* ── แนะนำกลุ่มจากตำแหน่ง (แอดมินแก้ได้เสมอ) ── */
+var NON_TECH_DEPT = /(บร|บช|สน|บห|คพ|บง|กง|บญ|ธก|บค|บส)\.?/;
+function suggestGroup(position, fullName, csnSet){
+  var p = cleanStr(position);
+  if(!p) return "";
+  if(/วศก\.|วิศวกร/.test(p)) return "G2";
+  if(/^(หผ|ชผ)\.|หัวหน้าแผนก|ผู้ช่วยหัวหน้าแผนก/.test(p)){
+    var m = p.match(/^(หผ|ชผ)\.\s*(\(ฉ\))?\s*([ก-ฮ]{2,3})\.?/);
+    if(m && m[3] && /^(บร|บช|สน|บห|คพ|บง|กง|บญ|ธก)$/.test(m[3])) return "";
+    return "G1";
+  }
+  if(/พชง\.|พนักงานช่าง|ชชง/.test(p)){
+    if(csnSet && csnSet.has(normName(fullName))) return "G3";
+    return "G4";
+  }
+  return "";
+}
+
+/* ── หน่วยงานจากชื่อแท็บ / ข้อความ ── */
+function bareOffice(s){ return cleanStr(s).replace(/^กฟ[จสอย]\.?\s*/,"").replace(/^การไฟฟ้าส่วนภูมิภาค(จังหวัด|สาขา|อำเภอ)?\s*/,"").replace(/\s+/g,""); }
+function officeIdOf(s){
+  var t = cleanStr(s);
+  if(!t) return "";
+  if(OFFICE_BY_ID[t]) return t;
+  var b = bareOffice(t);
+  for(var i=0;i<OFFICES.length;i++) if(OFFICES[i].bare===b || (OFFICES[i].abbr && OFFICES[i].abbr===b.replace(/\./g,""))) return OFFICES[i].id;
+  var byLen = OFFICES.slice().sort(function(a,c){ return c.bare.length-a.bare.length; });
+  var flat = t.replace(/\s+/g,"");
+  for(var j=0;j<byLen.length;j++) if(flat.indexOf(byLen[j].bare)>=0) return byLen[j].id;
+  return "";
+}
+
+/* ── อ่านตารางรายชื่อ (Google Sheet / Excel) 1 แท็บ ── */
+function rosterCols(hdr){
+  var H = (hdr||[]).map(function(h){ return cleanStr(h).toLowerCase(); });
+  function find(re, not){ for(var i=0;i<H.length;i++){ if(H[i] && re.test(H[i]) && !(not && not.test(H[i]))) return i; } return -1; }
+  var c = {
+    full:  find(/^ชื่อ.*สกุล|full\s*name/),
+    title: find(/คำนำหน้า|prefix|^title$/),
+    first: find(/^ชื่อ(จริง)?$|^first/),
+    last:  find(/^(นาม)?สกุล$|^last/),
+    id:    find(/รหัส|เลขประจำตัว|emp|^id$/),
+    pos:   find(/ตำแหน่ง|position/),
+    dept:  find(/สังกัด|แผนก|dept/),
+    off:   find(/หน่วยงาน|การไฟฟ้า|office/)
+  };
+  c.name = c.full>=0 ? c.full : (c.first>=0 ? -1 : find(/^ชื่อ|name/, /หน่วยงาน|แผนก|สังกัด|ตำแหน่ง|การไฟฟ้า|ชื่อเล่น/));
+  return c;
+}
+function parseRosterTable(rows, tabTitle){
+  rows = rows || [];
+  var hi = -1;
+  for(var i=0;i<Math.min(rows.length,12);i++){
+    var r = (rows[i]||[]).map(cleanStr);
+    if(r.some(function(h){ return /^(ชื่อ|name|full\s*name)/i.test(h); }) && r.filter(Boolean).length>=2){ hi=i; break; }
+  }
+  var tabOffice = officeIdOf(tabTitle);
+  var out = { title:tabTitle||"", office:tabOffice, people:[], skipped:0, noOffice:0, header:hi };
+  if(hi<0) return out;
+  var c = rosterCols(rows[hi]);
+  if(c.name<0 && c.first<0) return out;
+  var seen = {};
+  for(var k=hi+1;k<rows.length;k++){
+    var row = rows[k] || [];
+    var nm;
+    if(c.name>=0) nm = cleanStr(row[c.name]);
+    else nm = cleanStr((c.title>=0?cleanStr(row[c.title]):"")+cleanStr(row[c.first])+" "+(c.last>=0?cleanStr(row[c.last]):""));
+    if(c.name>=0 && c.title>=0 && nm && !PREFIX_RE.test(nm)) nm = cleanStr(cleanStr(row[c.title])+nm);
+    if(!nm || /^ชื่อ/.test(nm)){ if(row.some(function(x){ return cleanStr(x); })) out.skipped++; continue; }
+    var rid = c.id>=0 ? cleanStr(row[c.id]) : "";
+    if(c.id>=0 && typeof row[c.id]==="number" && /^[689]\d{8}$/.test(rid)) rid = "0"+rid;
+    if(rid==="-") rid = "";
+    var office = tabOffice || (c.off>=0 ? officeIdOf(row[c.off]) : "") || (c.dept>=0 ? officeIdOf(row[c.dept]) : "");
+    if(!office){ out.noOffice++; continue; }
+    var p = { empId:rid, fullName:nm, position:c.pos>=0?cleanStr(row[c.pos]):"", department:c.dept>=0?cleanStr(row[c.dept]):"", office:office };
+    var key = personKey(p);
+    if(seen[key]){ out.skipped++; continue; }
+    seen[key] = 1;
+    p.key = key;
+    out.people.push(p);
+  }
+  return out;
+}
+
+/* ── วันที่ไทย (UTC+7) / รอบประเมิน ── */
+var BKK_MS = 7*3600*1000;
+function bkkDate(t){ if(t==null||t==="") return ""; var ms=new Date(t).getTime(); return isNaN(ms) ? "" : new Date(ms+BKK_MS).toISOString().slice(0,10); }
+function todayBkk(){ return bkkDate(Date.now()); }
+var TH_MON = ["","ม.ค.","ก.พ.","มี.ค.","เม.ย.","พ.ค.","มิ.ย.","ก.ค.","ส.ค.","ก.ย.","ต.ค.","พ.ย.","ธ.ค."];
+function thDate(iso){ if(!iso) return "-"; var y=+iso.slice(0,4), m=+iso.slice(5,7), d=+iso.slice(8,10); return d+" "+TH_MON[m]+" "+(y+543); }
+function thDateTime(ms){ if(!ms) return "-"; var s=new Date(ms+BKK_MS).toISOString(); return thDate(s.slice(0,10))+" "+s.slice(11,16)+" น."; }
+function roundIdOf(dateStr){ var y=+dateStr.slice(0,4), m=+dateStr.slice(5,7); return (y+543)+"-"+(m<=6?1:2); }
+function roundInfo(id){
+  var a = String(id).split("-"), be = +a[0], h = +a[1]===1 ? 1 : 2, y = be-543;
+  var start = h===1 ? y+"-01-01" : y+"-07-01", end = h===1 ? y+"-06-30" : y+"-12-31";
+  return { id:be+"-"+h, be:be, half:h, y:y, start:start, end:end, title:"ครั้งที่ "+h+"/"+be, label:thDate(start)+" – "+thDate(end) };
+}
+function roundMonths(r){ var a=[], m0=r.half===1?1:7; for(var m=m0;m<m0+6;m++) a.push({ m:m, key:r.y+"-"+(m<10?"0":"")+m }); return a; }
+function roundOptions(today, n){
+  var id = roundIdOf(today||todayBkk()), out=[], a=id.split("-"), be=+a[0], h=+a[1];
+  for(var i=0;i<(n||4);i++){ out.push(roundInfo(be+"-"+h)); if(h===2) h=1; else { h=2; be--; } }
+  return out;
+}
+
+/* ── เกณฑ์ ── */
+function numOr(v, d){ var n=Number(v); return (v===""||v==null||isNaN(n)) ? d : n; }
+function normSettings(s){
+  s = s || {}; var d = DEFAULT_SETTINGS, w = s.weights||{}, g = s.groups||{};
+  var lv = Array.isArray(s.levels) && s.levels.length===5 ? s.levels.map(Number) : d.levels.slice();
+  for(var i=1;i<5;i++) if(!(lv[i]>=lv[i-1])) { lv = d.levels.slice(); break; }
+  var groups = {};
+  GROUPS.forEach(function(G){ var x=g[G.id]||{}, dd=d.groups[G.id]; groups[G.id] = { ws:Math.max(0,numOr(x.ws,dd.ws)), ur:Math.max(0,numOr(x.ur,dd.ur)) }; });
+  return {
+    weights: { st:Math.max(0,numOr(w.st,d.weights.st)), ws:Math.max(0,numOr(w.ws,d.weights.ws)), ur:Math.max(0,numOr(w.ur,d.weights.ur)) },
+    wsMode: s.wsMode==="months" ? "months" : "ratio",
+    levels: lv, groups: groups, confirmed: !!s.confirmed
+  };
+}
+function levelOf(score, levels){
+  if(score==null || isNaN(score)) return null;
+  var L = levels || DEFAULT_SETTINGS.levels;
+  for(var i=4;i>=0;i--) if(score >= L[i]-1e-9) return i+1;
+  return 0;
+}
+function r2(x){ return x==null ? null : Math.round(x*100)/100; }
+
+/* ── Safety Talk: คิด % แบบเดียวกับระบบลงทะเบียน ── */
+function buildAttIndex(list){
+  var idx = {};
+  (list||[]).forEach(function(a){
+    if(!a || !a.timestamp) return;
+    var k = a.locationId+"|"+bkkDate(a.timestamp);
+    var e = idx[k] || (idx[k] = { ids:{}, names:{} });
+    if(a.empId) e.ids[String(a.empId).trim()] = 1;
+    if(a.fullName) e.names[String(a.fullName).trim()] = 1;
+  });
+  return idx;
+}
+function attHit(idx, loc, date, m){
+  var e = idx[loc+"|"+date]; if(!e) return false;
+  if(m.empId && e.ids[String(m.empId).trim()]) return true;
+  return !!(m.fullName && e.names[String(m.fullName).trim()]);
+}
+
+/* ── คำนวณคะแนนทั้งหมด ── */
+var UR_SAFETY = { UA:1, UC:1, NM:1 };
+var ANON_RE = /ไม่ประสงค์|ออกนาม|ไม่ระบุ|ไม่เปิดเผย|นิรนาม|ไม่บอก|anonymous|unknown/i;
+function isAnonReport(r){
+  if(r.anonymous===true || r.reporterSource==="anonymous") return true;
+  if(r.reporterSource==="registry") return false;
+  var t = stripPrefix(r.reporterName || ((r.reporterFirstName||"")+" "+(r.reporterLastName||""))).replace(/[\s\-–—_.,:;*'"()]/g,"");
+  return !t || ANON_RE.test(t) || /^x+$/i.test(t);
+}
+function asList(v){ return Array.isArray(v) ? v : (v && typeof v==="object" ? Object.keys(v).map(function(k){ return v[k]; }) : []); }
+
+function computeScores(inp){
+  var S = normSettings(inp.settings);
+  var round = inp.round, today = inp.today || todayBkk();
+  var endEff = round.end < today ? round.end : today;
+  var members = inp.members || {};
+  var roster = inp.roster || [];
+  var st = inp.st || null, ws = inp.ws || null, ur = inp.ur || null;
+  var diag = { st:{}, ws:{}, ur:{} };
+
+  /* ---- Safety Talk ---- */
+  var stByEmp = {}, stByName = {}, attIdx = {};
+  if(st){
+    (st.personnel||[]).forEach(function(p){
+      var e = normEmpId(p.empId); if(e.length>=4) (stByEmp[e]=stByEmp[e]||[]).push(p);
+      var n = normName(p.fullName); if(n) (stByName[n]=stByName[n]||[]).push(p);
+    });
+    attIdx = buildAttIndex(st.atts);
+    diag.st.personnel = (st.personnel||[]).length;
+    diag.st.atts = (st.atts||[]).length;
+    diag.st.sessions = {};
+    OFFICES.forEach(function(o){ diag.st.sessions[o.id] = ((st.safedates||{})[o.id]||[]).filter(function(d){ return d>=round.start && d<=endEff; }).length; });
+  }
+  function pickSt(list, office){ if(!list || !list.length) return null; for(var i=0;i<list.length;i++) if(list[i].locationId===office) return list[i]; return list[0]; }
+
+  /* ---- WeSafe ---- */
+  var wsMonths = [], wsCount = {}, wsEx = {}, wsNameInfo = {};
+  if(ws){
+    var mNow = today.slice(0,7);
+    wsMonths = roundMonths(round).filter(function(x){ return x.key<=mNow && ws.months && ws.months[x.key] && ws.months[x.key].personData; });
+    wsMonths.forEach(function(x){
+      asList(ws.months[x.key].personData).forEach(function(p){
+        if(!p) return;
+        var nn = normName(p.name); if(!nn) return;
+        var c = wsCount[nn] || (wsCount[nn] = {});
+        c[x.key] = (c[x.key]||0) + (Number(p.total)||0);
+        var inf = wsNameInfo[nn] || (wsNameInfo[nn] = { name:cleanStr(p.name), office:officeIdOf(p.office), total:0 });
+        inf.total += Number(p.total)||0;
+      });
+    });
+    Object.keys(ws.excluded||{}).forEach(function(k){
+      var name = String(k).split("|||")[1] || ""; var nn = normName(name); if(!nn) return;
+      var set = wsEx[nn] || (wsEx[nn] = {});
+      asList(ws.excluded[k]).forEach(function(v){ set[String(v)] = 1; });
+    });
+    diag.ws.months = wsMonths.map(function(x){ return x.key; });
+    diag.ws.exclErr = ws.exclErr || "";
+  }
+
+  /* ---- Unsafe Report: จับคู่ผู้รายงานกับรายชื่อ ---- */
+  var urCount = {}, urUnmatched = [], urInRound = 0;
+  if(ur){
+    var uni = {};
+    roster.forEach(function(p){ if(p && p.key) uni[p.key] = p; });
+    Object.keys(members).forEach(function(k){ if(!uni[k]) uni[k] = members[k]; });
+    var byEmp={}, byName={}, byMask={}, byFirst={};
+    function add(map, k, key){ if(!k) return; (map[k]=map[k]||{})[key]=1; }
+    Object.keys(uni).forEach(function(key){
+      var p = uni[key];
+      var e = normEmpId(p.empId); if(e.length>=4) add(byEmp, e, key);
+      add(byName, normName(p.fullName), key);
+      add(byMask, maskKey(p.fullName), key);
+      var sp = stripPrefix(p.fullName).split(" ");
+      if(sp.length>=2){ var f=sp[0].toLowerCase(); (byFirst[f]=byFirst[f]||[]).push({ key:key, last:sp.slice(1).join("").toLowerCase() }); }
+    });
+    function one(m){ var ks = m ? Object.keys(m) : []; return ks.length===1 ? ks[0] : ""; }
+    function matchReporter(r){
+      var e = normEmpId(r.reporterEmpId);
+      if(e.length>=4 && byEmp[e]) return one(byEmp[e]);
+      var nm = cleanStr(r.reporterName || ((r.reporterTitle||"")+(r.reporterFirstName||"")+" "+(r.reporterLastName||"")));
+      var k = one(byName[normName(nm)]); if(k) return k;
+      if(/\*\*\*$/.test(nm)){ k = one(byMask[normName(nm)]); if(k) return k; }
+      var sp = stripPrefix(nm).split(" ");
+      if(sp.length>=2){
+        var pre = sp.slice(1).join("").replace(/\*+$/,"").toLowerCase();
+        var cand = (byFirst[sp[0].toLowerCase()]||[]).filter(function(x){ return pre && x.last.indexOf(pre)===0; });
+        var ks = {}; cand.forEach(function(x){ ks[x.key]=1; });
+        k = one(ks); if(k) return k;
+      }
+      return "";
+    }
+    asList(ur.reports).forEach(function(r){
+      if(!r || typeof r!=="object") return;
+      if(r.reportType && !UR_SAFETY[r.reportType]) return;
+      if(r.status==="pending" || r.status==="rejected") return;
+      var d = bkkDate(r.createdAt); if(!d || d<round.start || d>round.end) return;
+      if(isAnonReport(r)) return;
+      urInRound++;
+      var key = matchReporter(r);
+      if(key && members[key]) urCount[key] = (urCount[key]||0) + 1;
+      else if(!key) urUnmatched.push({ name:censorName(r.reporterName), empId:r.reporterEmpId?"มี":"", no:r.reportNumber||"" });
+    });
+    diag.ur.inRound = urInRound;
+    diag.ur.unmatched = urUnmatched;
+  }
+
+  /* ---- รายคน ---- */
+  var rows = [], usedWsNames = {};
+  Object.keys(members).forEach(function(key){
+    var m = members[key]; if(!m || !GROUP_BY_ID[m.group]) return;
+    var G = S.groups[m.group];
+    var row = { key:key, office:m.office, group:m.group, fullName:m.fullName, empId:m.empId||"", position:m.position||"", department:m.department||"", warn:[] };
+
+    /* Safety Talk */
+    if(!st) row.st = { status:"error", p:null };
+    else {
+      var e = normEmpId(m.empId), sp = null;
+      if(e.length>=4) sp = pickSt(stByEmp[e], m.office);
+      if(!sp) sp = pickSt(stByName[normName(m.fullName)], m.office);
+      if(!sp){ row.st = { status:"nomatch", p:null }; row.warn.push("ไม่พบชื่อในระบบ Safety Talk"); }
+      else {
+        var loc = sp.locationId, ov = (st.overrides||{})[loc] || {};
+        var dates = ((st.safedates||{})[loc]||[]).filter(function(d){ return d>=round.start && d<=endEff; });
+        var P=0, T=0;
+        dates.forEach(function(d){
+          var k2 = (sp.empId ? sp.empId : sp.id)+"_"+d, o = ov[k2], s;
+          if(o==="P"||o==="O"||o==="E") s=o; else s = attHit(attIdx, loc, d, sp) ? "P" : "O";
+          if(s!=="E"){ T++; if(s==="P") P++; }
+        });
+        row.st = T>0 ? { status:"ok", p:Math.round(P/T*100), a:P, t:T } : { status:"nodata", p:null, a:0, t:0 };
+      }
+    }
+
+    /* WeSafe */
+    if(!ws) row.ws = { status:"error", p:null };
+    else if(!(G.ws>0)) row.ws = { status:"off", p:null };
+    else {
+      var names = {}; names[normName(m.fullName)] = 1; if(m.wsAlias) names[normName(m.wsAlias)] = 1;
+      delete names[""];
+      var ex = {}, found = false;
+      Object.keys(names).forEach(function(n){ usedWsNames[n]=1; if(wsCount[n]) found = true; var x=wsEx[n]||{}; Object.keys(x).forEach(function(v){ ex[v]=1; }); });
+      var M=0, C=0, hit=0;
+      wsMonths.forEach(function(x){
+        if(ex.all || ex[String(x.m)]) return;
+        M++;
+        var c = 0; Object.keys(names).forEach(function(n){ c += (wsCount[n]||{})[x.key] || 0; });
+        C += c; if(c>=G.ws) hit++;
+      });
+      if(!wsMonths.length) row.ws = { status:"nodata", p:null, c:0, t:0, m:0 };
+      else if(M===0) row.ws = { status:"excused", p:null, c:0, t:0, m:0 };
+      else {
+        var p = S.wsMode==="months" ? hit/M*100 : Math.min(100, C/(G.ws*M)*100);
+        row.ws = { status:"ok", p:r2(p), c:C, t:G.ws*M, m:M, hit:hit, per:G.ws, found:found };
+        if(!found) row.warn.push("ไม่พบชื่อนี้ในใบงาน WeSafe");
+      }
+    }
+
+    /* Unsafe Report */
+    if(!ur) row.ur = { status:"error", p:null };
+    else if(!(G.ur>0)) row.ur = { status:"off", p:null };
+    else { var cnt = urCount[key]||0; row.ur = { status:"ok", p:r2(Math.min(100, cnt/G.ur*100)), c:cnt, t:G.ur }; }
+
+    /* รวม */
+    var W = S.weights, sw=0, sum=0;
+    [["st",W.st],["ws",W.ws],["ur",W.ur]].forEach(function(a){ var c=row[a[0]]; if(c && c.p!=null && a[1]>0){ sw+=a[1]; sum+=a[1]*c.p; } });
+    row.score = sw>0 ? r2(sum/sw) : null;
+    row.level = levelOf(row.score, S.levels);
+    rows.push(row);
+  });
+
+  rows.sort(function(a,b){
+    var oa=(OFFICE_BY_ID[a.office]||{order:99}).order, ob=(OFFICE_BY_ID[b.office]||{order:99}).order;
+    if(oa!==ob) return oa-ob;
+    var ga=(GROUP_BY_ID[a.group]||{order:9}).order, gb=(GROUP_BY_ID[b.group]||{order:9}).order;
+    if(ga!==gb) return ga-gb;
+    return stripPrefix(a.fullName).localeCompare(stripPrefix(b.fullName), "th");
+  });
+
+  if(ws){
+    var memberOffices = {}; rows.forEach(function(r){ memberOffices[r.office]=1; });
+    diag.ws.unmatched = Object.keys(wsNameInfo).filter(function(n){ return !usedWsNames[n] && (!wsNameInfo[n].office || memberOffices[wsNameInfo[n].office]); })
+      .map(function(n){ return wsNameInfo[n]; }).sort(function(a,b){ return b.total-a.total; });
+  }
+  return { rows:rows, diag:diag, settings:S, round:round, asOf:endEff };
+}
+
+/* ── ข้อมูลที่เผยแพร่บนหน้าสาธารณะ (ชื่อเซ็นเซอร์แล้ว ไม่มีรหัสพนักงาน) ── */
+function publicRows(rows){
+  var out = {};
+  rows.forEach(function(r, i){
+    function comp(c, extra){ if(!c) return null; if(c.status==="off") return { off:1 }; if(c.p==null) return { na:1 }; var o={ p:c.p }; extra.forEach(function(k){ if(c[k]!=null) o[k]=c[k]; }); return o; }
+    out["p"+String(i+1).padStart(4,"0")] = {
+      n: censorName(r.fullName), pos: r.position||"", dp: r.department||"", o: r.office, g: r.group,
+      st: comp(r.st, ["a","t"]), ws: comp(r.ws, ["c","t","m"]), ur: comp(r.ur, ["c","t"]),
+      s: r.score, lv: r.level
+    };
+  });
+  return out;
+}
+
+/* ── RTDB ของ WeSafe แทนจุดในคีย์ด้วย "·" ── */
+function decKeys(o){
+  if(Array.isArray(o)) return o.map(decKeys);
+  if(!o || typeof o!=="object") return o;
+  var r = {}; Object.keys(o).forEach(function(k){ r[k.replace(/·/g,".")] = decKeys(o[k]); }); return r;
+}
+
+if(typeof module!=="undefined") module.exports = { OFFICES:OFFICES, GROUPS:GROUPS, DEFAULT_SETTINGS:DEFAULT_SETTINGS, cleanStr:cleanStr, normName:normName, normEmpId:normEmpId, personKey:personKey, censorName:censorName, maskKey:maskKey, suggestGroup:suggestGroup, officeIdOf:officeIdOf, parseRosterTable:parseRosterTable, bkkDate:bkkDate, roundIdOf:roundIdOf, roundInfo:roundInfo, roundMonths:roundMonths, roundOptions:roundOptions, normSettings:normSettings, levelOf:levelOf, computeScores:computeScores, publicRows:publicRows, decKeys:decKeys, thDate:thDate };
+</script>
+
+<!-- ═══════════ ตั้งค่า Firebase ═══════════ -->
+<script>
+/* ① ค่าของโปรเจกต์ safety-score-pea (ค่าสาธารณะของหน้าเว็บ ไม่ใช่รหัสผ่าน) */
+var FIREBASE_CONFIG = {
+  apiKey: "AIzaSyB-im525w0goCjXFMoOoKde1Ph6UE0-L4Y",
+  authDomain: "safety-score-pea.firebaseapp.com",
+  databaseURL: "https://safety-score-pea-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId: "safety-score-pea",
+  storageBucket: "safety-score-pea.firebasestorage.app",
+  messagingSenderId: "716956782517",
+  appId: "1:716956782517:web:0fe57bc21c83ddbef2d3fc"
+};
+/* ② อีเมลแอดมิน (ใช้ซ่อน/แสดงเมนูเท่านั้น — สิทธิ์จริงคุมด้วย Rules ของฐานข้อมูล) */
+var ADMIN_EMAILS = ["yai_numnuan@hotmail.com"];
+
+/* ③ แหล่งข้อมูล 3 ระบบเดิม — อ่านอย่างเดียว (ค่าเหล่านี้เป็นค่าสาธารณะของหน้าเว็บ ไม่ใช่รหัสผ่าน) */
+var SOURCES = {
+  st: { apiKey:"AIzaSyBRgmrCDHmiURSKJayo6h9yL4t3kUD5SxQ", authDomain:"safety-talk-pea.firebaseapp.com", projectId:"safety-talk-pea",
+        storageBucket:"safety-talk-pea.firebasestorage.app", messagingSenderId:"340855934706", appId:"1:340855934706:web:78f965402525bfe3390a6b" },
+  ws: { apiKey:"AIzaSyCpvP_kiXuh9buY6MUaR3fXa-neUE44eXs", authDomain:"wesafe-kpi.firebaseapp.com",
+        databaseURL:"https://wesafe-kpi-default-rtdb.asia-southeast1.firebasedatabase.app", projectId:"wesafe-kpi",
+        storageBucket:"wesafe-kpi.firebasestorage.app", messagingSenderId:"310988832736", appId:"1:310988832736:web:a2b80c275d6d4bf1497585" },
+  ur: { apiKey:"AIzaSyAoA4ytxX6RUqiMzLnL7tXsW6oMACrezqg", authDomain:"unsafe-report.firebaseapp.com",
+        databaseURL:"https://unsafe-report-default-rtdb.asia-southeast1.firebasedatabase.app", projectId:"unsafe-report",
+        storageBucket:"unsafe-report.firebasestorage.app", messagingSenderId:"532961833574", appId:"1:532961833574:web:69aed7c313c010403133a7" }
+};
+var WS_ROOT = "wesafe-kpi";
+
+var CONFIG_READY = !/วางค่า/.test(FIREBASE_CONFIG.apiKey + FIREBASE_CONFIG.databaseURL);
+var auth = null, db = null;
+if(CONFIG_READY){
+  firebase.initializeApp(FIREBASE_CONFIG);
+  auth = firebase.auth();
+  db = firebase.database();
+}
+var _srcApps = {};
+function srcApp(k){ if(!_srcApps[k]) _srcApps[k] = firebase.initializeApp(SOURCES[k], "src-"+k); return _srcApps[k]; }
+</script>
+
+<!-- ═══════════ หน้าเว็บ ═══════════ -->
+<script type="text/babel" data-presets="react">
+const { useState, useEffect, useMemo, useRef, useCallback } = React;
+const isAdminView = new URLSearchParams(location.search).get("admin") === "1";
+
+/* ── ตัดบรรทัดไทยเฉพาะที่ช่องว่าง (ห้ามตัดกลางคำ/ชื่อ) ── */
+function W({ t }){
+  const out=[]; let buf="", depth=0;
+  String(t==null?"":t).split(" ").filter(Boolean).forEach(x=>{
+    buf = buf ? buf+" "+x : x;
+    depth += (x.match(/\(/g)||[]).length - (x.match(/\)/g)||[]).length;
+    if(depth<=0){ out.push(buf); buf=""; depth=0; }
+  });
+  if(buf) out.push(buf);
+  return out.map((x,i)=><React.Fragment key={i}>{i?" ":""}<span className="nw">{x}</span></React.Fragment>);
+}
+const fmt = (x, d=1) => x==null ? "—" : String(Number(Number(x).toFixed(d)));
+const pctColor = p => p==null ? "#C9C2D3" : p>=90 ? "#16A34A" : p>=70 ? "#65A30D" : p>=50 ? "#D97706" : "#DC2626";
+
+function Lv({ lv }){
+  if(lv==null) return <span className="lv lvn">ไม่มีผล</span>;
+  if(lv===0) return <span className="lv lv0">ต่ำกว่าระดับ 1</span>;
+  return <span className={"lv lv"+lv}>ระดับ {lv}</span>;
+}
+function Spin(){ return <span className="spin"/>; }
+function Logo(){
+  return <div className="logo"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 2l8 3v6c0 5-3.4 9.3-8 11-4.6-1.7-8-6-8-11V5l8-3z"/><path d="M8.5 12.5l2.4 2.4 4.8-5.3"/></svg></div>;
+}
+function Header({ title, sub, right, children }){
+  return <div className="top"><div className="wrap">
+    <div className="row" style={{alignItems:"flex-start"}}>
+      <div className="brand"><Logo/><div><h1><W t={title}/></h1><div className="sub"><W t={sub}/></div></div></div>
+      <div className="sp"/>{right}
+    </div>
+    {children}
+  </div></div>;
+}
+
+/* ── แถบคะแนนรายกิจกรรม ── */
+const COMP = {
+  st: { label:"Safety Talk", color:"var(--st)" },
+  ws: { label:"WeSafe", color:"var(--ws)" },
+  ur: { label:"Unsafe Report", color:"var(--ur)" }
+};
+function compText(k, c){
+  if(!c) return "ยังไม่มีข้อมูล";
+  if(c.off) return "ไม่ประเมินในกลุ่มนี้";
+  if(c.na || c.p==null) return k==="ws" && c.status==="excused" ? "ยกเว้นทั้งรอบ" : "ยังไม่มีข้อมูล";
+  if(k==="st") return c.t!=null ? "เข้าร่วม "+c.a+"/"+c.t+" ครั้ง" : "";
+  if(k==="ws") return c.t!=null ? c.c+" จากเป้า "+c.t+" ใบ" : "";
+  if(k==="ur") return c.t!=null ? c.c+" จากเป้า "+c.t+" เรื่อง" : "";
+  return "";
+}
+function CompBar({ k, c, w }){
+  const p = c && !c.off && !c.na ? c.p : null;
+  return <div className="cp">
+    <div className="cp-h">
+      <span><span className="t" style={{color:COMP[k].color}}>{COMP[k].label}</span>{w!=null && <span className="muted xs"> ({w}%)</span>}</span>
+      <span className="muted xs" style={{textAlign:"right"}}><W t={compText(k,c)}/>{p!=null && <b style={{color:"var(--ink)",marginLeft:6}}>{fmt(p)}%</b>}</span>
+    </div>
+    <div className="bar"><i style={{width:(p||0)+"%",background:COMP[k].color,opacity:p==null?0:1}}/></div>
+  </div>;
+}
+
+/* ════════ แดชบอร์ด (ใช้ร่วม: หน้าสาธารณะ + ตัวอย่างในหน้าแอดมิน) ════════ */
+function Dashboard({ data }){
+  const meta = data.meta || {}, S = normSettings(meta.settings);
+  const all = useMemo(()=>Object.values(data.rows||{}), [data]);
+  const [q,setQ] = useState(""), [off,setOff] = useState(""), [grp,setGrp] = useState(""), [sort,setSort] = useState("office"), [lim,setLim] = useState(40);
+  useEffect(()=>setLim(40), [q,off,grp,sort]);
+  const list = useMemo(()=>{
+    const nq = q.replace(/\s+/g,"").toLowerCase();
+    let a = all.filter(r => (!off || r.o===off) && (!grp || r.g===grp) && (!nq || String(r.n||"").replace(/\s+/g,"").toLowerCase().includes(nq) || String(r.n||"").replace(/^(นางสาว|น\.ส\.|นาง|นาย)/,"").replace(/\s+/g,"").toLowerCase().includes(nq)));
+    if(sort==="score") a = a.slice().sort((x,y)=>(y.s==null?-1:y.s)-(x.s==null?-1:x.s));
+    return a;
+  }, [all,q,off,grp,sort]);
+  const scored = all.filter(r=>r.s!=null);
+  const avg = scored.length ? scored.reduce((s,r)=>s+r.s,0)/scored.length : null;
+  const lvCount = [5,4,3,2,1,0].map(l=>({ l, n: all.filter(r=>r.lv===l).length }));
+  const byOffice = OFFICES.map(o=>{ const rs = all.filter(r=>r.o===o.id && r.s!=null); return { o, n:all.filter(r=>r.o===o.id).length, avg: rs.length ? rs.reduce((s,r)=>s+r.s,0)/rs.length : null }; }).filter(x=>x.n>0);
+  const offCounts = {}; all.forEach(r=>{ offCounts[r.o]=(offCounts[r.o]||0)+1; });
+
+  return <>
+    {!S.confirmed && <div className="msg warn"><b>เกณฑ์ทดลอง</b> <W t="— เป้าหมายและสัดส่วนคะแนน อยู่ระหว่าง รอมติที่ประชุม"/></div>}
+    <div className="stats">
+      <div className="stat"><div className="v">{all.length}</div><div className="l">ผู้ถูกประเมิน (คน)</div></div>
+      <div className="stat"><div className="v">{fmt(avg)}</div><div className="l">คะแนนเฉลี่ย</div></div>
+      <div className="stat"><div className="v" style={{color:"#166534"}}>{lvCount[0].n}</div><div className="l">ได้ระดับ 5 (คน)</div></div>
+      <div className="stat"><div className="v" style={{color:"#DC2626"}}>{lvCount[5].n}</div><div className="l">ต่ำกว่าระดับ 1 (คน)</div></div>
+    </div>
+
+    <div className="card">
+      <div className="row" style={{marginBottom:10}}>
+        <input className="inp" style={{flex:"1 1 220px"}} placeholder="ค้นหาชื่อ เช่น สมชาย" value={q} onChange={e=>setQ(e.target.value)}/>
+        <select className="sel" style={{flex:"0 1 200px",width:"auto"}} value={grp} onChange={e=>setGrp(e.target.value)}>
+          <option value="">ทุกกลุ่ม</option>
+          {GROUPS.map(g=><option key={g.id} value={g.id}>{g.short}</option>)}
+        </select>
+        <select className="sel" style={{flex:"0 1 170px",width:"auto"}} value={sort} onChange={e=>setSort(e.target.value)}>
+          <option value="office">เรียงตามหน่วยงาน</option>
+          <option value="score">เรียงคะแนนสูง → ต่ำ</option>
+        </select>
+      </div>
+      <div className="tabs">
+        <button className={"tab"+(off===""?" on":"")} onClick={()=>setOff("")}>ทั้งหมด<span className="cnt">{all.length}</span></button>
+        {OFFICES.filter(o=>offCounts[o.id]).map(o=><button key={o.id} className={"tab"+(off===o.id?" on":"")} onClick={()=>setOff(o.id)}>{o.name}<span className="cnt">{offCounts[o.id]}</span></button>)}
+      </div>
+    </div>
+
+    {list.length===0 && <div className="card center muted">ไม่พบรายชื่อที่ค้นหา</div>}
+    <div className="list">
+      {list.slice(0,lim).map((r,i)=><div className="pc" key={i}>
+        <div className="pc-h">
+          <div>
+            <div className="pc-name"><W t={r.n}/></div>
+            <div className="pc-sub"><W t={[r.pos, officeName(r.o)].filter(Boolean).join(" · ")}/></div>
+            <div style={{marginTop:4}}><span className="chip">{(GROUP_BY_ID[r.g]||{}).short||"-"}</span></div>
+          </div>
+          <div className="pc-score"><div className="n">{fmt(r.s)}</div><Lv lv={r.lv}/></div>
+        </div>
+        <CompBar k="st" c={r.st} w={S.weights.st}/>
+        <CompBar k="ws" c={r.ws} w={S.weights.ws}/>
+        <CompBar k="ur" c={r.ur} w={S.weights.ur}/>
+      </div>)}
+    </div>
+    {list.length>lim && <div className="center" style={{margin:"12px 0"}}><button className="btn" onClick={()=>setLim(lim+60)}>แสดงเพิ่ม ({list.length-lim} คน)</button></div>}
+
+    <div className="g2" style={{marginTop:12}}>
+      <div className="card">
+        <h2>คะแนนเฉลี่ยรายหน่วยงาน</h2>
+        {byOffice.map(x=><div className="obar" key={x.o.id}>
+          <div className="nm">{x.o.name}</div>
+          <div className="tr"><i style={{width:(x.avg||0)+"%",background:pctColor(x.avg)}}/></div>
+          <div className="vv">{fmt(x.avg)} <span className="muted xs">({x.n})</span></div>
+        </div>)}
+        <div className="row xs muted" style={{marginTop:8}}>
+          {lvCount.map(x=><span key={x.l} className="nw"><Lv lv={x.l}/> {x.n} คน</span>)}
+        </div>
+      </div>
+      <Criteria S={S}/>
+    </div>
+  </>;
+}
+
+function Criteria({ S }){
+  const L = S.levels;
+  return <div className="card">
+    <h2>เกณฑ์การให้คะแนน</h2>
+    <div className="small" style={{marginBottom:8}}>
+      <W t={"คะแนนรวม = Safety Talk "+S.weights.st+"% + WeSafe "+S.weights.ws+"% + Unsafe Report "+S.weights.ur+"%"}/>
+    </div>
+    <table className="crit" style={{width:"100%",borderCollapse:"collapse"}}>
+      <thead><tr><th>กลุ่ม</th><th className="c">WeSafe<br/><span className="xs">ใบ/คน/เดือน</span></th><th className="c">Unsafe<br/><span className="xs">เรื่อง/คน/รอบ</span></th></tr></thead>
+      <tbody>{GROUPS.map(g=><tr key={g.id}><td><W t={g.short}/></td>
+        <td className="c">{S.groups[g.id].ws>0 ? S.groups[g.id].ws : <span className="muted xs">ไม่ประเมิน</span>}</td>
+        <td className="c">{S.groups[g.id].ur>0 ? S.groups[g.id].ur : <span className="muted xs">ไม่ประเมิน</span>}</td></tr>)}</tbody>
+    </table>
+    <ul className="small" style={{paddingLeft:18,margin:"10px 0"}}>
+      <li><W t="Safety Talk = % การเข้าร่วม สะสมถึงวันที่คำนวณ ตามระบบลงทะเบียน"/></li>
+      <li><W t={S.wsMode==="months" ? "WeSafe = สัดส่วนเดือน ที่เปิด/ปิดใบงาน ถึงเป้า (ไม่นับเดือนที่ได้รับยกเว้น)" : "WeSafe = ใบงานรวม ÷ (เป้าต่อเดือน × จำนวนเดือน) ไม่นับเดือนที่ได้รับยกเว้น สูงสุด 100%"}/></li>
+      <li><W t="Unsafe Report = จำนวนเรื่อง ที่ได้รับเรื่องแล้ว ÷ เป้าทั้งรอบ สูงสุด 100%"/></li>
+      <li><W t="กิจกรรมที่ไม่ประเมิน ในกลุ่มนั้น จะเฉลี่ยน้ำหนัก ไปยังกิจกรรมอื่น"/></li>
+    </ul>
+    <h3>เทียบระดับ PEATA</h3>
+    <div className="row small">
+      {[1,2,3,4,5].map(l=><span key={l} className="nw"><Lv lv={l}/> ≥ {L[l-1]}</span>)}
+    </div>
+  </div>;
+}
+
+/* ════════ หน้าสาธารณะ ════════ */
+function PublicApp(){
+  const [rounds,setRounds] = useState(null), [rid,setRid] = useState(""), [data,setData] = useState(null), [err,setErr] = useState("");
+  useEffect(()=>{
+    db.ref("public/roundList").once("value").then(s=>{
+      const v = s.val()||{}, ids = Object.keys(v).sort().reverse();
+      setRounds(ids.map(id=>({ id, ...v[id] })));
+      if(ids.length) setRid(ids[0]);
+    }).catch(e=>{ setErr("อ่านข้อมูลไม่ได้: "+e.message); setRounds([]); });
+  },[]);
+  useEffect(()=>{
+    if(!rid) return; setData(null);
+    db.ref("public/rounds/"+rid).once("value").then(s=>setData(s.val()||{})).catch(e=>setErr("อ่านข้อมูลไม่ได้: "+e.message));
+  },[rid]);
+  const R = rid ? roundInfo(rid) : null;
+  const meta = (data && data.meta) || {};
+  return <>
+    <Header title="คะแนนการมีส่วนร่วม ด้านความปลอดภัย" sub={"PEA ลำพูน · สายงานช่าง"+(R ? " · การประเมิน"+R.title : "")}
+      right={rounds && rounds.length>1 ? <select className="sel" style={{width:"auto",minWidth:150}} value={rid} onChange={e=>setRid(e.target.value)}>
+        {rounds.map(r=><option key={r.id} value={r.id}>{roundInfo(r.id).title}</option>)}</select> : null}/>
+    <div className="wrap">
+      {err && <div className="msg err">{err}</div>}
+      {!rounds && !err && <div className="card center"><Spin/> กำลังโหลด…</div>}
+      {rounds && rounds.length===0 && !err && <div className="card center muted"><W t="ยังไม่มีการเผยแพร่คะแนน"/></div>}
+      {rid && !data && !err && <div className="card center"><Spin/> กำลังโหลด…</div>}
+      {data && <>
+        <div className="msg info small"><W t={"ช่วงประเมิน "+(R?R.label:"")}/> · <W t={"ข้อมูลถึงวันที่ "+thDate(meta.asOf)}/> · <W t={"ปรับปรุงเมื่อ "+thDateTime(meta.publishedAt)}/></div>
+        <Dashboard data={data}/>
+      </>}
+    </div>
+    <div className="foot"><W t="ชื่อในหน้านี้ เซ็นเซอร์นามสกุล ตามแนวทาง PDPA"/> · กฟจ.ลำพูน</div>
+  </>;
+}
+
+/* ════════ แอดมิน ════════ */
+function AdminApp(){
+  const [user,setUser] = useState(undefined), [err,setErr] = useState("");
+  useEffect(()=>{
+    auth.getRedirectResult().catch(e=>setErr(e.message));
+    return auth.onAuthStateChanged(u=>setUser(u||null));
+  },[]);
+  const login = async ()=>{
+    setErr("");
+    const p = new firebase.auth.GoogleAuthProvider(); p.setCustomParameters({ prompt:"select_account" });
+    try{ await auth.signInWithPopup(p); }
+    catch(e){ if(/popup/.test(e.code||"")) await auth.signInWithRedirect(p); else setErr(e.message); }
+  };
+  if(user===undefined) return <><Header title="แอดมิน · คะแนนการมีส่วนร่วม" sub="PEA ลำพูน"/><div className="wrap"><div className="card center"><Spin/></div></div></>;
+  if(!user) return <><Header title="แอดมิน · คะแนนการมีส่วนร่วม" sub="PEA ลำพูน"/>
+    <div className="wrap" style={{maxWidth:460}}><div className="card center" style={{padding:26}}>
+      <h2>เข้าสู่ระบบแอดมิน</h2>
+      <p className="muted small"><W t="ใช้บัญชี Google ที่ได้รับสิทธิ์ เท่านั้น"/></p>
+      {err && <div className="msg err">{err}</div>}
+      <button className="btn pri" onClick={login}>เข้าสู่ระบบด้วย Google</button>
+      <p style={{marginTop:16}}><a href="./">← กลับหน้าแดชบอร์ด</a></p>
+    </div></div></>;
+  const email = String(user.email||"").toLowerCase();
+  if(!ADMIN_EMAILS.map(x=>x.toLowerCase()).includes(email)) return <><Header title="แอดมิน · คะแนนการมีส่วนร่วม" sub="PEA ลำพูน"/>
+    <div className="wrap" style={{maxWidth:460}}><div className="card center">
+      <div className="msg err"><W t={"บัญชี "+user.email+" ไม่มีสิทธิ์แอดมิน"}/></div>
+      <button className="btn" onClick={()=>auth.signOut()}>ออกจากระบบ</button>
+    </div></div></>;
+  return <AdminMain user={user}/>;
+}
+
+function AdminMain({ user }){
+  const [tab,setTab] = useState("score");
+  const [members,setMembers] = useState(null), [roster,setRoster] = useState(null), [rosterMeta,setRosterMeta] = useState(null);
+  const [settings,setSettings] = useState(null), [cfg,setCfg] = useState(null), [loadErr,setLoadErr] = useState("");
+  useEffect(()=>{
+    const fail = e => setLoadErr("อ่านฐานข้อมูลไม่ได้: "+e.message+" — ตรวจ Rules ของฐานข้อมูล");
+    const refs = [
+      [db.ref("admin/members"), v=>setMembers(v||{})],
+      [db.ref("admin/roster"), v=>setRoster(v||{})],
+      [db.ref("admin/rosterMeta"), v=>setRosterMeta(v||null)],
+      [db.ref("admin/config"), v=>setCfg(v||{})],
+      [db.ref("public/settings"), v=>setSettings(v||null)],
+    ];
+    refs.forEach(([r,f])=>r.on("value", s=>f(s.val()), fail));
+    return ()=>refs.forEach(([r])=>r.off());
+  },[]);
+  const ready = members && roster && cfg;
+  const nMem = members ? Object.keys(members).length : 0;
+  return <>
+    <Header title="แอดมิน · คะแนนการมีส่วนร่วม ด้านความปลอดภัย" sub={user.email}
+      right={<div className="row"><a className="btn sm" href="./" target="_blank" rel="noopener">เปิดแดชบอร์ด</a><button className="btn sm" onClick={()=>auth.signOut()}>ออกจากระบบ</button></div>}>
+      <div className="navtabs">
+        {[["score","คะแนน"],["members","รายชื่อผู้ถูกประเมิน ("+nMem+")"],["settings","ตั้งค่าเกณฑ์"]].map(([k,l])=>
+          <button key={k} className={"navtab"+(tab===k?" on":"")} onClick={()=>setTab(k)}>{l}</button>)}
+      </div>
+    </Header>
+    <div className="wrap">
+      {loadErr && <div className="msg err">{loadErr}</div>}
+      {!ready && !loadErr && <div className="card center"><Spin/> กำลังโหลด…</div>}
+      {ready && tab==="score" && <ScoreTab members={members} roster={roster} settings={settings} goMembers={()=>setTab("members")}/>}
+      {ready && tab==="members" && <MembersTab members={members} roster={roster} rosterMeta={rosterMeta} cfg={cfg} goSettings={()=>setTab("settings")}/>}
+      {ready && tab==="settings" && <SettingsTab settings={settings} cfg={cfg}/>}
+    </div>
+  </>;
+}
+
+/* ── อ่านข้อมูลจาก 3 ระบบ ── */
+async function fetchSources(round, onStep){
+  const out = { st:null, ws:null, ur:null, err:{} };
+  const startIso = new Date(Date.parse(round.start+"T00:00:00+07:00")).toISOString();
+  const endIso   = new Date(Date.parse(round.end+"T23:59:59.999+07:00")).toISOString();
+  const jobs = [
+    (async()=>{
+      try{
+        onStep("st","กำลังอ่าน…");
+        const fs = srcApp("st").firestore();
+        const [sd, ...rest] = await Promise.all([
+          fs.collection("settings").doc("safetydates").get(),
+          ...OFFICES.map(o=>fs.collection("personnel").where("locationId","==",o.id).get()),
+          ...OFFICES.map(o=>fs.collection("overrides").doc(o.id).get()),
+        ]);
+        const personnel = [], overrides = {};
+        rest.slice(0,OFFICES.length).forEach(s=>s.docs.forEach(d=>personnel.push({ id:d.id, ...d.data() })));
+        rest.slice(OFFICES.length).forEach((d,i)=>{ overrides[OFFICES[i].id] = d.exists ? (d.data()||{}) : {}; });
+        let atts;
+        try{
+          const s = await fs.collection("attendances").where("timestamp",">=",startIso).where("timestamp","<=",endIso).get();
+          atts = s.docs.map(d=>{ const x=d.data(); return { locationId:x.locationId, timestamp:x.timestamp, empId:x.empId, fullName:x.fullName }; });
+        }catch(e){
+          const s = await fs.collection("attendances").orderBy("timestamp","desc").get();
+          atts = s.docs.map(d=>d.data()).filter(x=>{ const t=bkkDate(x.timestamp); return t>=round.start && t<=round.end; })
+                       .map(x=>({ locationId:x.locationId, timestamp:x.timestamp, empId:x.empId, fullName:x.fullName }));
+        }
+        out.st = { safedates: sd.exists ? (sd.data()||{}) : {}, personnel, overrides, atts };
+        onStep("st","สำเร็จ · รายชื่อ "+personnel.length+" · ลงทะเบียน "+atts.length+" รายการ");
+      }catch(e){ out.err.st = e.message; onStep("st","อ่านไม่ได้: "+e.message); }
+    })(),
+    (async()=>{
+      try{
+        onStep("ws","กำลังอ่าน…");
+        const rdb = srcApp("ws").database();
+        const keys = roundMonths(round).map(x=>x.key);
+        const snaps = await Promise.all(keys.map(k=>rdb.ref(WS_ROOT+"/months/"+k+"/personData").once("value")));
+        const months = {};
+        snaps.forEach((s,i)=>{ const v=s.val(); if(v) months[keys[i]] = { personData: decKeys(v) }; });
+        let excluded = {};
+        let exclErr = "";
+        try{ excluded = decKeys((await rdb.ref(WS_ROOT+"/excluded").once("value")).val()||{}); }catch(e){ exclErr = e.message; }
+        out.ws = { months, excluded, exclErr };
+        onStep("ws","สำเร็จ · มีข้อมูล "+Object.keys(months).length+" เดือน");
+      }catch(e){ out.err.ws = e.message; onStep("ws","อ่านไม่ได้: "+e.message); }
+    })(),
+    (async()=>{
+      try{
+        onStep("ur","กำลังอ่าน…");
+        const s = await srcApp("ur").database().ref("reports").once("value");
+        const reports = Object.values(s.val()||{}).map(r=>r && ({ reportType:r.reportType, status:r.status, createdAt:r.createdAt, anonymous:r.anonymous,
+          reporterSource:r.reporterSource, reporterName:r.reporterName, reporterTitle:r.reporterTitle, reporterFirstName:r.reporterFirstName,
+          reporterLastName:r.reporterLastName, reporterEmpId:r.reporterEmpId, reportNumber:r.reportNumber }));
+        out.ur = { reports };
+        onStep("ur","สำเร็จ · รายงานทั้งหมด "+reports.length+" ฉบับ");
+      }catch(e){ out.err.ur = e.message; onStep("ur","อ่านไม่ได้: "+e.message); }
+    })(),
+  ];
+  await Promise.all(jobs);
+  return out;
+}
+
+function flatRoster(roster){
+  const a = [];
+  Object.keys(roster||{}).forEach(o=>Object.keys(roster[o]||{}).forEach(k=>a.push({ key:k, office:o, ...roster[o][k] })));
+  return a;
+}
+
+/* ── แท็บคะแนน ── */
+function ScoreTab({ members, roster, settings, goMembers }){
+  const opts = useMemo(()=>roundOptions(todayBkk(), 4), []);
+  const [rid,setRid] = useState(opts[0].id);
+  const [steps,setSteps] = useState({}), [busy,setBusy] = useState(false), [res,setRes] = useState(null), [msg,setMsg] = useState(null);
+  const [fOff,setFOff] = useState(""), [fWarn,setFWarn] = useState(false), [published,setPublished] = useState(null);
+  const round = roundInfo(rid);
+  useEffect(()=>{ setRes(null); setMsg(null); db.ref("public/roundList/"+rid).once("value").then(s=>setPublished(s.val())); },[rid]);
+  const nMem = Object.keys(members).length;
+
+  const run = async ()=>{
+    setBusy(true); setMsg(null); setRes(null); setSteps({});
+    try{
+      const src = await fetchSources(round, (k,t)=>setSteps(s=>({ ...s, [k]:t })));
+      const r = computeScores({ members, roster:flatRoster(roster), settings, round, today:todayBkk(), st:src.st, ws:src.ws, ur:src.ur });
+      r.err = src.err;
+      setRes(r);
+      if(Object.keys(src.err).length) setMsg({ k:"warn", t:"บางระบบอ่านไม่ได้ — คะแนนส่วนนั้นจะไม่ถูกนับ (ดูรายละเอียดด้านล่าง)" });
+    }catch(e){ setMsg({ k:"err", t:"คำนวณไม่สำเร็จ: "+e.message }); }
+    setBusy(false);
+  };
+  const publish = async ()=>{
+    if(!res) return;
+    if(Object.keys(res.err||{}).length && !confirm("มีบางระบบอ่านไม่ได้ คะแนนจะไม่ครบ\nยืนยันเผยแพร่หรือไม่?")) return;
+    if(!confirm("เผยแพร่คะแนน "+round.title+" ("+res.rows.length+" คน) ขึ้นหน้าแดชบอร์ด?\nชื่อจะถูกเซ็นเซอร์นามสกุลอัตโนมัติ")) return;
+    try{
+      const now = Date.now();
+      await db.ref("public/rounds/"+rid).set({ meta:{ round:rid, asOf:res.asOf, publishedAt:now, n:res.rows.length, settings:res.settings }, rows:publicRows(res.rows) });
+      await db.ref("public/roundList/"+rid).set({ publishedAt:now, n:res.rows.length });
+      setPublished({ publishedAt:now, n:res.rows.length });
+      setMsg({ k:"ok", t:"เผยแพร่แล้ว — ทุกคนเปิดดูได้ที่หน้าแดชบอร์ด" });
+    }catch(e){ setMsg({ k:"err", t:"เผยแพร่ไม่สำเร็จ: "+e.message }); }
+  };
+  const unpublish = async ()=>{
+    if(!confirm("ถอนคะแนน "+round.title+" ออกจากหน้าแดชบอร์ด?")) return;
+    await db.ref("public/rounds/"+rid).remove(); await db.ref("public/roundList/"+rid).remove(); setPublished(null);
+    setMsg({ k:"ok", t:"ถอนออกจากหน้าแดชบอร์ดแล้ว" });
+  };
+  const exportXlsx = ()=>{
+    const S = res.settings;
+    const rows = res.rows.map((r,i)=>({
+      "ลำดับ":i+1, "หน่วยงาน":officeName(r.office), "รหัสพนักงาน":r.empId, "ชื่อ-สกุล":r.fullName, "ตำแหน่ง":r.position, "สังกัด":r.department,
+      "กลุ่ม":(GROUP_BY_ID[r.group]||{}).short,
+      "Safety Talk เข้าร่วม":r.st.a!=null?r.st.a+"/"+r.st.t:"", "Safety Talk %":r.st.p,
+      "WeSafe ใบงาน":r.ws.c!=null?r.ws.c:"", "WeSafe เป้า":r.ws.t!=null?r.ws.t:"", "WeSafe %":r.ws.status==="off"?"ไม่ประเมิน":r.ws.p,
+      "Unsafe เรื่อง":r.ur.c!=null?r.ur.c:"", "Unsafe เป้า":r.ur.t!=null?r.ur.t:"", "Unsafe %":r.ur.status==="off"?"ไม่ประเมิน":r.ur.p,
+      "คะแนนรวม (ผลการดำเนินงาน PEATA)":r.score, "ระดับ":r.level, "หมายเหตุ":r.warn.join(" / ")
+    }));
+    const ws = XLSX.utils.json_to_sheet(rows);
+    ws["!cols"] = [5,16,12,28,14,16,18,12,10,10,10,10,10,10,10,14,7,34].map(w=>({ wch:w }));
+    const info = XLSX.utils.aoa_to_sheet([
+      ["คะแนนการมีส่วนร่วมด้านความปลอดภัย การประเมิน"+round.title],["ช่วงประเมิน", round.label],["ข้อมูลถึงวันที่", thDate(res.asOf)],
+      ["น้ำหนัก","Safety Talk "+S.weights.st+"% · WeSafe "+S.weights.ws+"% · Unsafe Report "+S.weights.ur+"%"],
+      ["เกณฑ์ระดับ 1–5", S.levels.join(" / ")], [],
+      ["กลุ่ม","WeSafe ใบ/คน/เดือน","Unsafe เรื่อง/คน/รอบ"], ...GROUPS.map(g=>[g.short, S.groups[g.id].ws, S.groups[g.id].ur])
+    ]);
+    const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, "คะแนน"); XLSX.utils.book_append_sheet(wb, info, "เกณฑ์");
+    XLSX.writeFile(wb, "คะแนนการมีส่วนร่วม-"+round.id+".xlsx");
+  };
+
+  const rows = res ? res.rows.filter(r=>(!fOff||r.office===fOff) && (!fWarn||r.warn.length)) : [];
+  const nWarn = res ? res.rows.filter(r=>r.warn.length).length : 0;
+  const stepLbl = { st:"Safety Talk", ws:"WeSafe", ur:"Unsafe Report" };
+
+  return <>
+    <div className="card">
+      <div className="row">
+        <div><label className="lb">รอบประเมิน</label>
+          <select className="sel" style={{width:"auto"}} value={rid} onChange={e=>setRid(e.target.value)}>{opts.map(o=><option key={o.id} value={o.id}>{o.title} ({o.label})</option>)}</select></div>
+        <div className="sp"/>
+        <button className="btn pri" disabled={busy||!nMem} onClick={run}>{busy?<><Spin/> กำลังคำนวณ…</>:"ดึงข้อมูลและคำนวณ"}</button>
+      </div>
+      <div className="small muted" style={{marginTop:8}}>
+        {published ? <W t={"เผยแพร่รอบนี้ล่าสุด "+thDateTime(published.publishedAt)+" ("+published.n+" คน)"}/> : <W t="รอบนี้ยังไม่ได้เผยแพร่"/>}
+        {published && <button className="btn sm ghost danger" onClick={unpublish}>ถอนออก</button>}
+      </div>
+      {!nMem && <div className="msg warn" style={{marginTop:10}}><W t="ยังไม่ได้เลือกผู้ถูกประเมิน"/> — <a href="#" onClick={e=>{e.preventDefault();goMembers();}}>ไปที่แท็บรายชื่อ</a></div>}
+      {!settings && <div className="msg info small" style={{marginTop:10}}><W t="ยังไม่ได้บันทึกเกณฑ์ — ระบบใช้ค่าตั้งต้น (ทดลอง)"/></div>}
+      {Object.keys(steps).length>0 && <div className="kv" style={{marginTop:10}}>
+        {["st","ws","ur"].map(k=>steps[k] && <React.Fragment key={k}><b>{stepLbl[k]}</b><span className={/ไม่ได้/.test(steps[k])?"":"muted"} style={{color:/ไม่ได้/.test(steps[k])?"var(--err)":undefined}}>{steps[k]}</span></React.Fragment>)}
+      </div>}
+    </div>
+    {msg && <div className={"msg "+msg.k}><W t={msg.t}/></div>}
+
+    {res && <>
+      <div className="card">
+        <div className="row">
+          <h2 style={{margin:0}}>ผลคำนวณ {round.title}</h2>
+          <span className="muted small">ข้อมูลถึง {thDate(res.asOf)} · {res.rows.length} คน</span>
+          <div className="sp"/>
+          <button className="btn" onClick={exportXlsx}>ส่งออก Excel</button>
+          <button className="btn gold" onClick={publish}>เผยแพร่ขึ้นแดชบอร์ด</button>
+        </div>
+        <div className="row" style={{marginTop:10}}>
+          <select className="sel" style={{width:"auto"}} value={fOff} onChange={e=>setFOff(e.target.value)}>
+            <option value="">ทุกหน่วยงาน</option>{OFFICES.map(o=><option key={o.id} value={o.id}>{o.name}</option>)}</select>
+          <label className="row small" style={{gap:6}}><input type="checkbox" checked={fWarn} onChange={e=>setFWarn(e.target.checked)}/> เฉพาะที่มีหมายเหตุ ({nWarn})</label>
+        </div>
+      </div>
+      <div className="tblw">
+        <table className="tbl">
+          <thead><tr><th>#</th><th>หน่วยงาน</th><th>ชื่อ-สกุล / ตำแหน่ง</th><th>กลุ่ม</th><th className="c">Safety Talk</th><th className="c">WeSafe</th><th className="c">Unsafe</th><th className="c">คะแนน</th><th className="c">ระดับ</th><th>หมายเหตุ</th></tr></thead>
+          <tbody>{rows.map((r,i)=><tr key={r.key}>
+            <td className="muted">{i+1}</td>
+            <td className="nw">{officeName(r.office)}</td>
+            <td><b><W t={r.fullName}/></b><div className="xs muted"><W t={[r.position,r.department].filter(Boolean).join(" · ")}/></div></td>
+            <td className="nw">{(GROUP_BY_ID[r.group]||{}).short}</td>
+            <td className="c"><CellComp c={r.st} sub={r.st.a!=null?r.st.a+"/"+r.st.t+" ครั้ง":""}/></td>
+            <td className="c"><CellComp c={r.ws} sub={r.ws.c!=null?r.ws.c+"/"+r.ws.t+" ใบ":""}/></td>
+            <td className="c"><CellComp c={r.ur} sub={r.ur.c!=null?r.ur.c+"/"+r.ur.t+" เรื่อง":""}/></td>
+            <td className="c b" style={{fontSize:15}}>{fmt(r.score,2)}</td>
+            <td className="c"><Lv lv={r.level}/></td>
+            <td>{r.warn.map((w,j)=><div key={j}><span className="chip w wr"><W t={w}/></span></div>)}</td>
+          </tr>)}</tbody>
+        </table>
+      </div>
+      <Diag res={res}/>
+      <details className="card" style={{marginTop:12}}>
+        <summary className="b" style={{cursor:"pointer",color:"var(--pea-d)"}}>ดูตัวอย่างหน้าแดชบอร์ด (ก่อนเผยแพร่)</summary>
+        <div style={{marginTop:12}}><Dashboard data={{ meta:{ settings:res.settings, asOf:res.asOf }, rows:publicRows(res.rows) }}/></div>
+      </details>
+    </>}
+  </>;
+}
+function CellComp({ c, sub }){
+  if(!c) return "—";
+  if(c.status==="off") return <span className="muted xs">ไม่ประเมิน</span>;
+  if(c.status==="error") return <span className="chip e">อ่านไม่ได้</span>;
+  if(c.status==="nomatch") return <span className="chip w">ไม่พบชื่อ</span>;
+  if(c.status==="excused") return <span className="muted xs">ยกเว้นทั้งรอบ</span>;
+  if(c.p==null) return <span className="muted xs">ยังไม่มีข้อมูล</span>;
+  return <><b style={{color:pctColor(c.p)}}>{fmt(c.p)}%</b>{sub && <div className="xs muted nw">{sub}</div>}</>;
+}
+function Diag({ res }){
+  const d = res.diag;
+  return <details className="card dg" style={{marginTop:12}}>
+    <summary>รายละเอียดการดึงข้อมูล / ชื่อที่จับคู่ไม่ได้</summary>
+    <div className="small" style={{marginTop:10}}>
+      {d.st.personnel!=null && <p><b>Safety Talk:</b> <W t={"รายชื่อในระบบ "+d.st.personnel+" คน · ลงทะเบียนในรอบ "+d.st.atts+" รายการ"}/><br/>
+        <span className="muted"><W t={"จำนวนครั้งที่จัดในรอบ (ถึงวันนี้): "+OFFICES.map(o=>o.name+" "+(d.st.sessions[o.id]||0)).join(" · ")}/></span></p>}
+      {d.ws.months && <p><b>WeSafe:</b> {d.ws.months.length ? <W t={"เดือนที่มีข้อมูล "+d.ws.months.map(k=>TH_MON[+k.slice(5,7)]).join(", ")}/> : "ยังไม่มีข้อมูลเดือนใดในรอบนี้"}{d.ws.exclErr && <><br/><span style={{color:"var(--err)"}}><W t="อ่านรายการเดือนที่ยกเว้นไม่ได้ — ทุกเดือนจะถูกนับ"/></span></>}</p>}
+      {d.ws.unmatched && d.ws.unmatched.length>0 && <div style={{marginBottom:10}}>
+        <div className="b"><W t="ชื่อผู้ควบคุมงานใน WeSafe ที่ไม่ตรงกับผู้ถูกประเมิน"/></div>
+        <div className="muted xs" style={{marginBottom:4}}><W t="ถ้าเป็นคนเดียวกันแต่สะกดต่างกัน ให้ใส่ชื่อนี้ในช่อง “ชื่อใน WeSafe” ที่แท็บรายชื่อ"/></div>
+        <div className="row" style={{gap:6}}>{d.ws.unmatched.slice(0,80).map((x,i)=><span key={i} className="chip g wr"><W t={x.name+" · "+officeName(x.office)+" · "+x.total+" ใบ"}/></span>)}</div>
+      </div>}
+      {d.ur.inRound!=null && <p><b>Unsafe Report:</b> <W t={"รายงานด้านความปลอดภัย ที่ได้รับเรื่องแล้วในรอบ "+d.ur.inRound+" ฉบับ (ไม่นับไม่ออกนาม)"}/></p>}
+      {d.ur.unmatched && d.ur.unmatched.length>0 && <div>
+        <div className="b"><W t="ผู้รายงานที่จับคู่กับรายชื่อไม่ได้"/></div>
+        <div className="row" style={{gap:6,marginTop:4}}>{d.ur.unmatched.map((x,i)=><span key={i} className="chip g wr"><W t={(x.name||"-")+(x.no?" · "+x.no:"")}/></span>)}</div>
+      </div>}
+    </div>
+  </details>;
+}
+
+/* ── อ่าน Google Sheet ด้วยสิทธิ์ของแอดมิน (ไฟล์ไม่ต้องเปิดสาธารณะ) ── */
+let _sheetTok = null;
+async function sheetsToken(){
+  if(_sheetTok && Date.now()-_sheetTok.at < 50*60*1000) return _sheetTok.tok;
+  const p = new firebase.auth.GoogleAuthProvider();
+  p.addScope("https://www.googleapis.com/auth/spreadsheets.readonly");
+  p.setCustomParameters({ login_hint: auth.currentUser.email });
+  const res = await auth.currentUser.reauthenticateWithPopup(p);
+  const tok = res && res.credential && res.credential.accessToken;
+  if(!tok) throw new Error("ไม่ได้รับสิทธิ์อ่าน Google Sheet");
+  _sheetTok = { tok, at:Date.now() };
+  return tok;
+}
+function sheetIdOf(url){ const m = String(url||"").match(/\/d\/([a-zA-Z0-9_-]{20,})/); return m ? m[1] : (/^[a-zA-Z0-9_-]{20,}$/.test(String(url||"").trim()) ? String(url).trim() : ""); }
+async function sheetsGet(url, tok){
+  const r = await fetch(url, { headers:{ Authorization:"Bearer "+tok } });
+  const j = await r.json().catch(()=>({}));
+  if(!r.ok){
+    const m = (j.error && j.error.message) || ("HTTP "+r.status);
+    if(r.status===401) _sheetTok = null;
+    if(/has not been used|is disabled|SERVICE_DISABLED/i.test(m)) throw new Error("ยังไม่ได้เปิด Google Sheets API ในโปรเจกต์ Firebase นี้ (ดูขั้นตอนตั้งค่า)");
+    if(r.status===403) throw new Error("บัญชีนี้ไม่มีสิทธิ์เปิดไฟล์ Google Sheet นี้ — แชร์ไฟล์ให้บัญชีแอดมินก่อน");
+    if(r.status===404) throw new Error("ไม่พบไฟล์ Google Sheet — ตรวจลิงก์ในหน้าตั้งค่า");
+    throw new Error(m);
+  }
+  return j;
+}
+async function readGoogleSheet(url){
+  const id = sheetIdOf(url); if(!id) throw new Error("ยังไม่ได้ใส่ลิงก์ Google Sheet ในหน้าตั้งค่า");
+  const tok = await sheetsToken();
+  const meta = await sheetsGet("https://sheets.googleapis.com/v4/spreadsheets/"+id+"?fields=properties.title,sheets.properties(title,hidden)", tok);
+  const tabs = (meta.sheets||[]).map(s=>s.properties).filter(p=>!p.hidden).map(p=>p.title);
+  const qs = tabs.map(t=>"ranges="+encodeURIComponent("'"+t.replace(/'/g,"''")+"'!A1:Z3000")).join("&");
+  const vals = await sheetsGet("https://sheets.googleapis.com/v4/spreadsheets/"+id+"/values:batchGet?"+qs+"&valueRenderOption=FORMATTED_VALUE", tok);
+  return { title:(meta.properties||{}).title||"", tabs: tabs.map((t,i)=>({ title:t, rows:((vals.valueRanges||[])[i]||{}).values||[] })) };
+}
+function readXlsxFile(file){
+  return new Promise((res,rej)=>{
+    const rd = new FileReader();
+    rd.onload = ev=>{ try{
+      const wb = XLSX.read(new Uint8Array(ev.target.result), { type:"array" });
+      res({ title:file.name, tabs: wb.SheetNames.map(n=>({ title:n, rows:XLSX.utils.sheet_to_json(wb.Sheets[n], { header:1, defval:"" }) })) });
+    }catch(e){ rej(e); } };
+    rd.onerror = ()=>rej(new Error("อ่านไฟล์ไม่ได้"));
+    rd.readAsArrayBuffer(file);
+  });
+}
+
+/* ── แท็บรายชื่อ ── */
+function MembersTab({ members, roster, rosterMeta, cfg, goSettings }){
+  const [off,setOff] = useState("lampun"), [q,setQ] = useState(""), [view,setView] = useState("all");
+  const [draft,setDraft] = useState({}), [busy,setBusy] = useState(""), [msg,setMsg] = useState(null), [csn,setCsn] = useState(null);
+  const fileRef = useRef();
+  useEffect(()=>{ /* รายชื่อผู้คุมงานก่อสร้างจาก WeSafe — ใช้ช่วยแนะนำกลุ่ม (อ่านไม่ได้ก็ไม่เป็นไร) */
+    srcApp("ws").database().ref(WS_ROOT+"/settings/csnNames").once("value").then(s=>{
+      const v = decKeys(s.val()||{}), set = new Set();
+      Object.values(v).forEach(a=>asList(a).forEach(n=>{ const k=normName(n); if(k) set.add(k); }));
+      setCsn(set);
+    }).catch(()=>setCsn(new Set()));
+  },[]);
+
+  const people = useMemo(()=>flatRoster(roster), [roster]);
+  const inRoster = useMemo(()=>{ const s={}; people.forEach(p=>s[p.key]=1); return s; }, [people]);
+  const state = k => draft[k] || (members[k] ? { sel:true, group:members[k].group, wsAlias:members[k].wsAlias||"" } : { sel:false, group:"", wsAlias:"" });
+  const changed = Object.keys(draft).filter(k=>{ const d=draft[k], m=members[k];
+    return m ? (!d.sel || d.group!==m.group || (d.wsAlias||"")!==(m.wsAlias||"")) : d.sel; });
+  const setP = (p, patch) => setDraft(d=>{ const cur = d[p.key] || state(p.key); const nx = { ...cur, ...patch };
+    if(nx.sel && !nx.group) nx.group = suggestGroup(p.position, p.fullName, csn) || "G4"; return { ...d, [p.key]:nx }; });
+
+  const offPeople = people.filter(p=>p.office===off);
+  const nq = q.replace(/\s+/g,"").toLowerCase();
+  const shown = offPeople.filter(p=>{
+    const s = state(p.key);
+    if(view==="sel" && !s.sel) return false;
+    if(view==="sug" && !suggestGroup(p.position, p.fullName, csn)) return false;
+    if(nq && !(normName(p.fullName).includes(nq) || String(p.position).toLowerCase().includes(nq) || String(p.empId).includes(nq))) return false;
+    return true;
+  });
+  const orphans = Object.keys(members).filter(k=>!inRoster[k]).map(k=>({ key:k, ...members[k] }));
+  const selCount = o => people.filter(p=>p.office===o && state(p.key).sel).length;
+
+  const tickSuggested = ()=>{
+    const d = { ...draft }; let n=0;
+    offPeople.forEach(p=>{ const g = suggestGroup(p.position, p.fullName, csn); const s = d[p.key] || state(p.key); if(g && !s.sel){ d[p.key] = { ...s, sel:true, group:s.group||g }; n++; } });
+    setDraft(d); setMsg({ k:"info", t:"ติ๊กเพิ่ม "+n+" คน ตามตำแหน่ง (ยังไม่บันทึก) — ตรวจกลุ่มอีกครั้ง โดยเฉพาะ พชง. ที่คุมงานก่อสร้าง" });
+  };
+  const clearOffice = ()=>{
+    if(!confirm("ยกเลิกการเลือกทุกคนใน "+officeName(off)+"? (ยังไม่บันทึกจนกว่าจะกดบันทึก)")) return;
+    const d = { ...draft }; offPeople.forEach(p=>{ d[p.key] = { ...state(p.key), sel:false }; }); setDraft(d);
+  };
+  const save = async ()=>{
+    const u = {};
+    changed.forEach(k=>{
+      const d = draft[k];
+      if(!d.sel){ u[k] = null; return; }
+      const p = people.find(x=>x.key===k) || members[k];
+      u[k] = { empId:p.empId||"", fullName:p.fullName, position:p.position||"", department:p.department||"", office:p.office, group:d.group||"G4", wsAlias:(d.wsAlias||"").trim() };
+    });
+    setBusy("save");
+    try{ await db.ref("admin/members").update(u); setDraft({}); setMsg({ k:"ok", t:"บันทึกแล้ว "+changed.length+" รายการ" }); }
+    catch(e){ setMsg({ k:"err", t:"บันทึกไม่สำเร็จ: "+e.message }); }
+    setBusy("");
+  };
+
+  /* นำรายชื่อเข้า (จาก Google Sheet หรือไฟล์) → แทนรายชื่ออ้างอิงทั้งหมด + อัปเดตข้อมูลผู้ถูกประเมินให้ตรงล่าสุด */
+  const importBook = async (book, source)=>{
+    const parsed = book.tabs.map(t=>parseRosterTable(t.rows, t.title));
+    const R = {}, tabsInfo = [];
+    let total = 0;
+    parsed.forEach(t=>{
+      tabsInfo.push({ title:t.title, office:t.office||"", n:t.people.length, noOffice:t.noOffice });
+      t.people.forEach(p=>{ const o=p.office; (R[o]=R[o]||{})[p.key] = { empId:p.empId, fullName:p.fullName, position:p.position, department:p.department }; total++; });
+    });
+    if(!total) throw new Error("ไม่พบรายชื่อในไฟล์ — ตรวจว่าแต่ละแท็บมีหัวคอลัมน์ “ชื่อ-สกุล” และชื่อแท็บเป็นชื่อหน่วยงาน");
+    const flat = flatRoster(R), byKey = {}, byName = {};
+    flat.forEach(p=>{ byKey[p.key]=p; const n=normName(p.fullName); (byName[n]=byName[n]||[]).push(p); });
+    const u = { "admin/roster":R, "admin/rosterMeta":{ at:Date.now(), source, title:book.title||"", tabs:tabsInfo, total } };
+    let moved = 0, refreshed = 0;
+    const claimed = {};
+    Object.keys(members).forEach(k=>{ if(byKey[k]) claimed[k] = 1; });
+    Object.keys(members).forEach(k=>{
+      const m = members[k]; let p = byKey[k];
+      /* คีย์เดิมไม่อยู่ในรายชื่อใหม่ (เช่น เพิ่งมีรหัสพนักงาน) → ย้ายไปคีย์ใหม่ ถ้าชื่อตรงกันคนเดียว และคีย์ใหม่ยังไม่มีเจ้าของ */
+      if(!p){ const c = byName[normName(m.fullName)]||[]; if(c.length===1 && !claimed[c[0].key]){ p=c[0]; claimed[p.key]=1; u["admin/members/"+k]=null; moved++; } }
+      if(p){ u["admin/members/"+p.key] = { ...m, empId:p.empId||"", fullName:p.fullName, position:p.position||"", department:p.department||"", office:p.office }; refreshed++; }
+    });
+    await db.ref().update(u);
+    setDraft({});
+    const unk = tabsInfo.filter(t=>!t.office && !t.n).map(t=>t.title);
+    setMsg({ k:"ok", t:"นำเข้า "+total+" คน จาก "+tabsInfo.filter(t=>t.n).length+" แท็บ · อัปเดตข้อมูลผู้ถูกประเมิน "+refreshed+" คน"+(moved?" (ย้ายคีย์ "+moved+")":"")+(unk.length?" · ข้ามแท็บที่ไม่รู้จัก: "+unk.join(", "):"") });
+  };
+  const syncSheet = async ()=>{
+    if(!cfg.sheetUrl){ setMsg({ k:"warn", t:"ยังไม่ได้ใส่ลิงก์ Google Sheet" }); goSettings(); return; }
+    if(changed.length && !confirm("มีการเลือกที่ยังไม่บันทึก จะถูกล้าง ดำเนินการต่อ?")) return;
+    setBusy("sheet"); setMsg(null);
+    try{ await importBook(await readGoogleSheet(cfg.sheetUrl), "sheet"); }
+    catch(e){ setMsg({ k:"err", t:e.message }); }
+    setBusy("");
+  };
+  const onFile = async e=>{
+    const f = e.target.files[0]; e.target.value = ""; if(!f) return;
+    setBusy("file"); setMsg(null);
+    try{ await importBook(await readXlsxFile(f), "file"); }
+    catch(er){ setMsg({ k:"err", t:er.message }); }
+    setBusy("");
+  };
+  const removeOrphan = async k=>{ if(confirm("นำออกจากผู้ถูกประเมิน?")) await db.ref("admin/members/"+k).remove(); };
+
+  return <>
+    <div className="card">
+      <h2>รายชื่อจากฐานข้อมูลหลัก (Google Sheet)</h2>
+      <div className="small muted" style={{marginBottom:8}}>
+        {rosterMeta ? <W t={"ดึงล่าสุด "+thDateTime(rosterMeta.at)+" · "+(rosterMeta.source==="sheet"?"จาก Google Sheet":"จากไฟล์ Excel")+" · "+rosterMeta.total+" คน"}/> : <W t="ยังไม่เคยดึงรายชื่อ"/>}
+      </div>
+      <div className="row">
+        <button className="btn pri" disabled={!!busy} onClick={syncSheet}>{busy==="sheet"?<><Spin/> กำลังดึง…</>:"ดึงรายชื่อจาก Google Sheet"}</button>
+        <button className="btn" disabled={!!busy} onClick={()=>fileRef.current.click()}>{busy==="file"?<><Spin/> กำลังอ่าน…</>:"หรือ นำเข้าไฟล์ Excel"}</button>
+        <input ref={fileRef} type="file" accept=".xlsx,.xls,.csv" style={{display:"none"}} onChange={onFile}/>
+      </div>
+      {rosterMeta && rosterMeta.tabs && <div className="row xs" style={{gap:6,marginTop:8}}>
+        {rosterMeta.tabs.map((t,i)=><span key={i} className={"chip wr"+(t.n?"":" w")}><W t={t.title+" → "+(t.office?officeName(t.office):"ไม่รู้จักหน่วยงาน")+" · "+t.n+" คน"}/></span>)}
+      </div>}
+    </div>
+    {msg && <div className={"msg "+msg.k}><W t={msg.t}/></div>}
+
+    <div className="card" style={{padding:0,overflow:"hidden"}}>
+      <div style={{padding:"12px 12px 8px"}}>
+        <div className="tabs">
+          {OFFICES.map(o=><button key={o.id} className={"tab"+(off===o.id?" on":"")} onClick={()=>setOff(o.id)}>{o.name}<span className="cnt">{selCount(o.id)}/{people.filter(p=>p.office===o.id).length}</span></button>)}
+        </div>
+        <div className="row" style={{marginTop:10}}>
+          <input className="inp" style={{flex:"1 1 180px"}} placeholder="ค้นหาชื่อ / ตำแหน่ง / รหัส" value={q} onChange={e=>setQ(e.target.value)}/>
+          <select className="sel" style={{width:"auto"}} value={view} onChange={e=>setView(e.target.value)}>
+            <option value="all">แสดงทุกคน</option><option value="sug">เฉพาะสายช่าง (ตามตำแหน่ง)</option><option value="sel">เฉพาะที่เลือกแล้ว</option>
+          </select>
+          <button className="btn sm" onClick={tickSuggested}>ติ๊กตามตำแหน่ง</button>
+          <button className="btn sm ghost danger" onClick={clearOffice}>ล้างการเลือก</button>
+        </div>
+      </div>
+      {offPeople.length===0 && <div className="center muted" style={{padding:20}}><W t="ยังไม่มีรายชื่อของหน่วยงานนี้ — กดดึงรายชื่อด้านบน"/></div>}
+      {shown.map(p=>{
+        const s = state(p.key), sug = suggestGroup(p.position, p.fullName, csn);
+        return <div key={p.key} className={"mrow"+(s.sel?" on":"")}>
+          <input type="checkbox" checked={!!s.sel} onChange={e=>setP(p,{ sel:e.target.checked })}/>
+          <div style={{flex:1,minWidth:0}}>
+            <div className="b"><W t={p.fullName}/>{sug && !s.sel && <span className="chip g" style={{marginLeft:6}}>สายช่าง</span>}</div>
+            <div className="xs muted"><W t={[p.position, p.department, p.empId].filter(Boolean).join(" · ")}/></div>
+            {s.sel && <div className="row" style={{marginTop:6,gap:8}}>
+              <select className="sel" style={{width:"auto",minHeight:34,padding:"4px 8px"}} value={s.group} onChange={e=>setP(p,{ group:e.target.value })}>
+                {GROUPS.map(g=><option key={g.id} value={g.id}>{g.short}</option>)}
+              </select>
+              <input className="inp" style={{flex:"1 1 200px",minHeight:34,padding:"4px 8px"}} placeholder="ชื่อใน WeSafe (ถ้าสะกดไม่ตรง)" value={s.wsAlias} onChange={e=>setP(p,{ wsAlias:e.target.value })}/>
+            </div>}
+          </div>
+        </div>;
+      })}
+    </div>
+
+    {orphans.length>0 && <div className="card">
+      <h3>ผู้ถูกประเมิน ที่ไม่อยู่ในรายชื่อล่าสุด ({orphans.length})</h3>
+      <div className="muted xs" style={{marginBottom:6}}><W t="อาจย้ายหน่วยงาน/เกษียณ/เปลี่ยนชื่อ — ยังถูกนับคะแนนจนกว่าจะนำออก"/></div>
+      {orphans.map(m=><div key={m.key} className="row small" style={{padding:"4px 0"}}><span><W t={m.fullName}/> · {officeName(m.office)} · {(GROUP_BY_ID[m.group]||{}).short}</span><div className="sp"/><button className="btn sm danger" onClick={()=>removeOrphan(m.key)}>นำออก</button></div>)}
+    </div>}
+
+    {changed.length>0 && <div className="savebar">
+      <b>เปลี่ยนแปลง {changed.length} รายการ</b><div className="sp"/>
+      <button className="btn" onClick={()=>setDraft({})}>ยกเลิก</button>
+      <button className="btn pri" disabled={busy==="save"} onClick={save}>{busy==="save"?<><Spin/> กำลังบันทึก…</>:"บันทึก"}</button>
+    </div>}
+  </>;
+}
+
+/* ── แท็บตั้งค่า ── */
+function SettingsTab({ settings, cfg }){
+  const [S,setS] = useState(()=>normSettings(settings)), [url,setUrl] = useState(cfg.sheetUrl||""), [msg,setMsg] = useState(null);
+  const sumW = S.weights.st+S.weights.ws+S.weights.ur;
+  const setW = (k,v)=>setS(s=>({ ...s, weights:{ ...s.weights, [k]:v===""?"":Number(v) } }));
+  const setG = (g,k,v)=>setS(s=>({ ...s, groups:{ ...s.groups, [g]:{ ...s.groups[g], [k]:v===""?"":Number(v) } } }));
+  const setL = (i,v)=>setS(s=>{ const L=s.levels.slice(); L[i]=v===""?"":Number(v); return { ...s, levels:L }; });
+  const save = async ()=>{
+    const n = normSettings(S);
+    if(n.weights.st+n.weights.ws+n.weights.ur!==100) return setMsg({ k:"err", t:"น้ำหนักรวมต้องเท่ากับ 100%" });
+    for(let i=1;i<5;i++) if(!(Number(S.levels[i])>=Number(S.levels[i-1]))) return setMsg({ k:"err", t:"คะแนนขั้นต่ำของระดับ 1–5 ต้องเรียงจากน้อยไปมาก" });
+    try{ await db.ref("public/settings").set({ ...n, updatedAt:Date.now() }); setS(n); setMsg({ k:"ok", t:"บันทึกเกณฑ์แล้ว — มีผลเมื่อกดคำนวณครั้งถัดไป" }); }
+    catch(e){ setMsg({ k:"err", t:"บันทึกไม่สำเร็จ: "+e.message }); }
+  };
+  const saveUrl = async ()=>{
+    if(url && !sheetIdOf(url)) return setMsg({ k:"err", t:"ลิงก์ Google Sheet ไม่ถูกต้อง" });
+    try{ await db.ref("admin/config/sheetUrl").set(url.trim()); setMsg({ k:"ok", t:"บันทึกลิงก์แล้ว" }); }catch(e){ setMsg({ k:"err", t:e.message }); }
+  };
+  return <>
+    {msg && <div className={"msg "+msg.k}><W t={msg.t}/></div>}
+    <div className="card">
+      <h2>ลิงก์ Google Sheet ฐานข้อมูลรายชื่อหลัก</h2>
+      <div className="xs muted" style={{marginBottom:6}}><W t="ไฟล์ไม่ต้องแชร์สาธารณะ — ระบบอ่านด้วยสิทธิ์ของบัญชีแอดมิน (ลิงก์นี้เห็นเฉพาะแอดมิน)"/></div>
+      <div className="row"><input className="inp" style={{flex:1}} placeholder="https://docs.google.com/spreadsheets/d/…" value={url} onChange={e=>setUrl(e.target.value)}/><button className="btn pri" onClick={saveUrl}>บันทึกลิงก์</button></div>
+    </div>
+    <div className="card">
+      <h2>สัดส่วนคะแนน</h2>
+      <div className="row">
+        {[["st","Safety Talk"],["ws","WeSafe"],["ur","Unsafe Report"]].map(([k,l])=><div key={k}><label className="lb">{l} (%)</label><input className="inp num" type="number" min="0" max="100" value={S.weights[k]} onChange={e=>setW(k,e.target.value)}/></div>)}
+        <div className={sumW===100?"muted small":"small"} style={{color:sumW===100?undefined:"var(--err)",alignSelf:"flex-end",paddingBottom:10}}>รวม {sumW}%</div>
+      </div>
+    </div>
+    <div className="card">
+      <h2>เป้าหมายรายกลุ่ม</h2>
+      <div className="xs muted" style={{marginBottom:6}}><W t="ใส่ 0 = ไม่ประเมินกิจกรรมนั้นในกลุ่มนี้ (น้ำหนักจะเฉลี่ยไปกิจกรรมอื่น)"/></div>
+      <div className="tblw" style={{maxHeight:"none"}}><table className="tbl">
+        <thead><tr><th>กลุ่ม</th><th className="c">WeSafe<br/><span className="xs">ใบ/คน/เดือน</span></th><th className="c">Unsafe<br/><span className="xs">เรื่อง/คน/รอบ</span></th></tr></thead>
+        <tbody>{GROUPS.map(g=><tr key={g.id}><td><b>{g.short}</b><div className="xs muted"><W t={g.name}/></div></td>
+          <td className="c"><input className="inp num" type="number" min="0" value={S.groups[g.id].ws} onChange={e=>setG(g.id,"ws",e.target.value)}/></td>
+          <td className="c"><input className="inp num" type="number" min="0" value={S.groups[g.id].ur} onChange={e=>setG(g.id,"ur",e.target.value)}/></td></tr>)}</tbody>
+      </table></div>
+      <div style={{marginTop:12}}>
+        <label className="lb">วิธีคิดคะแนน WeSafe</label>
+        <label className="row small" style={{gap:6}}><input type="radio" checked={S.wsMode==="ratio"} onChange={()=>setS({ ...S, wsMode:"ratio" })}/> <W t="ใบงานรวม ÷ (เป้า × จำนวนเดือน) สูงสุด 100%"/></label>
+        <label className="row small" style={{gap:6}}><input type="radio" checked={S.wsMode==="months"} onChange={()=>setS({ ...S, wsMode:"months" })}/> <W t="สัดส่วนเดือน ที่ถึงเป้า"/></label>
+      </div>
+    </div>
+    <div className="card">
+      <h2>เทียบระดับ PEATA</h2>
+      <div className="xs muted" style={{marginBottom:6}}><W t="คะแนนขั้นต่ำของแต่ละระดับ (ค่าตั้งต้นตามแบบ “งานสำเร็จถูกต้อง 60–100%”)"/></div>
+      <div className="row">{[0,1,2,3,4].map(i=><div key={i}><label className="lb">ระดับ {i+1}</label><input className="inp num" type="number" value={S.levels[i]} onChange={e=>setL(i,e.target.value)}/></div>)}</div>
+    </div>
+    <div className="card">
+      <label className="row" style={{gap:8}}><input type="checkbox" checked={S.confirmed} onChange={e=>setS({ ...S, confirmed:e.target.checked })} style={{width:20,height:20}}/> <b><W t="เกณฑ์นี้ผ่านมติที่ประชุมแล้ว"/></b></label>
+      <div className="xs muted" style={{marginTop:4}}><W t="ถ้ายังไม่ติ๊ก หน้าแดชบอร์ดจะแสดงป้าย “เกณฑ์ทดลอง”"/></div>
+      <div style={{marginTop:12}}><button className="btn pri" onClick={save}>บันทึกเกณฑ์</button></div>
+    </div>
+  </>;
+}
+
+function SetupNotice(){
+  return <><Header title="คะแนนการมีส่วนร่วม ด้านความปลอดภัย" sub="PEA ลำพูน"/>
+    <div className="wrap" style={{maxWidth:560}}><div className="card"><h2>ยังไม่ได้ตั้งค่า Firebase</h2>
+      <p className="small"><W t="วางค่า FIREBASE_CONFIG ของโปรเจกต์ใหม่ ในไฟล์ index.html แล้วอัปโหลดขึ้น GitHub อีกครั้ง"/></p></div></div></>;
+}
+
+function App(){
+  if(!CONFIG_READY) return <SetupNotice/>;
+  return isAdminView ? <AdminApp/> : <PublicApp/>;
+}
+ReactDOM.createRoot(document.getElementById("root")).render(<App/>);
+</script>
+</body>
+</html>
