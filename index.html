@@ -171,10 +171,10 @@ var DEFAULT_SETTINGS = {
   weights: { st:40, ws:30, ur:30 },
   levels: [60, 70, 80, 90, 100],       /* คะแนนขั้นต่ำของระดับ 1–5 (เทียบ "งานสำเร็จถูกต้อง" ใน PEATA) */
   /* st = % เข้าร่วม Safety Talk ที่ได้คะแนนเต็ม · ws = ใบงาน/คน/เดือน · ur = เรื่อง/คน/ปี
-     (กลุ่ม G5, G1 ไม่ใช้ — คิดจากค่าเฉลี่ยของ พชง./ชชง.) */
+     (กลุ่ม G5, G1 ใช้เฉพาะ st — WeSafe/Unsafe คิดจากค่าเฉลี่ยของ พชง./ชชง.) */
   groups: {
-    G5: { st:0,  ws:0,  ur:0 },
-    G1: { st:0,  ws:0,  ur:0 },
+    G5: { st:80, ws:0,  ur:0 },
+    G1: { st:80, ws:0,  ur:0 },
     G2: { st:80, ws:2,  ur:3 },
     G3: { st:80, ws:16, ur:6 },
     G4: { st:80, ws:4,  ur:3 }
@@ -377,10 +377,12 @@ function normSettings(s){
   var oldUnit = !!s.groups && s.urUnit!=="year";      /* เกณฑ์รุ่นแรกเก็บ Unsafe เป็นเรื่อง/รอบ → แปลงเป็นต่อปี */
   GROUPS.forEach(function(G){ var x=g[G.id]||{}, dd=d.groups[G.id];
     var ur = x.ur!=null && x.ur!=="" && oldUnit ? Number(x.ur)*2 : x.ur;
+    /* เกณฑ์ที่บันทึกก่อนมีเป้า Safety Talk ของ ผจก.กฟส./หผ./ชผ. (เดิมเก็บเป็น 0) → ใช้ค่าตั้งต้น */
+    if(G.lead && !s.leadSt) x = { st:dd.st, ws:x.ws, ur:x.ur };
     groups[G.id] = { st:Math.min(100,Math.max(0,numOr(x.st,dd.st))), ws:Math.max(0,numOr(x.ws,dd.ws)), ur:Math.max(0,numOr(ur,dd.ur)) }; });
   return {
     weights: { st:Math.max(0,numOr(w.st,d.weights.st)), ws:Math.max(0,numOr(w.ws,d.weights.ws)), ur:Math.max(0,numOr(w.ur,d.weights.ur)) },
-    levels: lv, groups: groups, urUnit:"year", confirmed: !!s.confirmed
+    levels: lv, groups: groups, urUnit:"year", leadSt:true, confirmed: !!s.confirmed
   };
 }
 function levelOf(score, levels){
@@ -536,9 +538,7 @@ function computeScores(inp){
     var m = members[key]; if(!m || !GROUP_BY_ID[m.group]) return;
     var G = S.groups[m.group];
     var row = { key:key, office:m.office, group:m.group, fullName:m.fullName, empId:m.empId||"", position:m.position||"", department:m.department||"", warn:[] };
-    if(isLeadGroup(m.group)){ rows.push(row); return; }     /* คิดทีหลัง จากค่าเฉลี่ยของ พชง./ชชง. */
-
-    /* Safety Talk */
+    /* Safety Talk — ทุกกลุ่มวัดจากการเข้าร่วมของตนเอง (รวม ผจก.กฟส. และ หผ./ชผ.) */
     if(!st) row.st = { status:"error", p:null };
     else {
       var e = normEmpId(m.empId), sp = null;
@@ -561,6 +561,8 @@ function computeScores(inp){
         else row.st = { status:"ok", p:r2(Math.min(100, raw/G.st*100)), raw:raw, a:P, t:T, tgt:G.st };
       }
     }
+
+    if(isLeadGroup(m.group)){ rows.push(row); return; }     /* WeSafe/Unsafe คิดทีหลัง จากค่าเฉลี่ยของ พชง./ชชง. */
 
     /* WeSafe */
     if(!ws) row.ws = { status:"error", p:null };
@@ -606,20 +608,22 @@ function computeScores(inp){
     rows.push(row);
   });
 
-  /* ---- ผจก.กฟส. / หผ./ชผ. = ค่าเฉลี่ยของ พชง./ชชง. ในสังกัด ---- */
+  /* ---- ผจก.กฟส. / หผ./ชผ.: Safety Talk = ของตนเอง (เทียบเป้าของกลุ่ม)
+          WeSafe / Unsafe Report = ค่าเฉลี่ยของ พชง./ชชง. ในสังกัด ---- */
   function deptKey(d){ return cleanStr(d).replace(/[\s.]/g,""); }
   rows.forEach(function(row){
     if(!isLeadGroup(row.group)) return;
     var byDept = GROUP_BY_ID[row.group].lead==="dept";
     var subs = rows.filter(function(x){ return TECH_GROUPS[x.group] && x.office===row.office && (!byDept || deptKey(x.department)===deptKey(row.department)); });
-    var scored = subs.filter(function(x){ return x.score!=null; });
-    row.lead = { n:subs.length, scored:scored.length };
+    row.lead = { n:subs.length };
     function avgOf(arr){ return arr.length ? r2(arr.reduce(function(a,b){ return a+b; },0)/arr.length) : null; }
-    ["st","ws","ur"].forEach(function(k){
+    ["ws","ur"].forEach(function(k){
       var ps = subs.map(function(x){ return x[k] && x[k].p; }).filter(function(v){ return v!=null; });
       row[k] = ps.length ? { status:"avg", p:avgOf(ps), n:ps.length } : { status:"nodata", p:null };
     });
-    row.score = avgOf(scored.map(function(x){ return x.score; }));
+    var W = S.weights, sw=0, sum=0;
+    [["st",W.st],["ws",W.ws],["ur",W.ur]].forEach(function(a){ var c=row[a[0]]; if(c && c.p!=null && a[1]>0){ sw+=a[1]; sum+=a[1]*c.p; } });
+    row.score = sw>0 ? r2(sum/sw) : null;
     row.level = levelOf(row.score, S.levels);
     if(!subs.length) row.warn.push(byDept ? "ไม่พบ พชง./ชชง. ที่เลือกไว้ ในแผนกเดียวกัน" : "ไม่พบ พชง./ชชง. ที่เลือกไว้ ในหน่วยงานนี้");
   });
@@ -828,11 +832,11 @@ function Dashboard({ data }){
           <div>
             <div className="pc-name"><W t={r.n}/></div>
             <div className="pc-sub"><W t={[r.pos, officeName(r.o)].filter(Boolean).join(" · ")}/></div>
-            <div style={{marginTop:4}} className="row"><span className="chip">{(GROUP_BY_ID[r.g]||{}).short||"-"}</span>{r.ld!=null && <span className="chip g wr"><W t={"เฉลี่ยจาก พชง./ชชง. ในสังกัด "+r.ld+" คน"}/></span>}</div>
+            <div style={{marginTop:4}} className="row"><span className="chip">{(GROUP_BY_ID[r.g]||{}).short||"-"}</span>{r.ld!=null && <span className="chip g wr"><W t={"WeSafe/Unsafe เฉลี่ยจาก พชง./ชชง. ในสังกัด "+r.ld+" คน"}/></span>}</div>
           </div>
           <div className="pc-score"><div className="n">{fmt(r.s)}</div><Lv lv={r.lv}/></div>
         </div>
-        <CompBar k="st" c={r.st} w={S.weights.st} lead={r.ld!=null}/>
+        <CompBar k="st" c={r.st} w={S.weights.st}/>
         <CompBar k="ws" c={r.ws} w={S.weights.ws} lead={r.ld!=null}/>
         <CompBar k="ur" c={r.ur} w={S.weights.ur} lead={r.ld!=null}/>
       </div>)}
@@ -866,8 +870,8 @@ function Criteria({ S }){
     <table className="crit" style={{width:"100%",borderCollapse:"collapse"}}>
       <thead><tr><th>กลุ่ม</th><th className="c">Safety Talk<br/><span className="xs">% ที่ได้เต็ม</span></th><th className="c">WeSafe<br/><span className="xs">ใบ/คน/เดือน</span></th><th className="c">Unsafe<br/><span className="xs">เรื่อง/คน/ปี</span></th></tr></thead>
       <tbody>{GROUPS.map(g=><tr key={g.id}><td><W t={g.short}/></td>
-        {g.lead ? <td className="c xs muted" colSpan={3}><W t={g.lead==="dept" ? "เฉลี่ยจาก พชง./ชชง. ในแผนก" : "เฉลี่ยจาก พชง./ชชง. ใน กฟส."}/></td> : <>
         <td className="c">{S.groups[g.id].st>0 ? S.groups[g.id].st+"%" : <span className="muted xs">ไม่ประเมิน</span>}</td>
+        {g.lead ? <td className="c xs muted" colSpan={2}><W t={g.lead==="dept" ? "เฉลี่ยจาก พชง./ชชง. ในแผนก" : "เฉลี่ยจาก พชง./ชชง. ใน กฟส."}/></td> : <>
         <td className="c">{S.groups[g.id].ws>0 ? S.groups[g.id].ws : <span className="muted xs">ไม่ประเมิน</span>}</td>
         <td className="c">{S.groups[g.id].ur>0 ? S.groups[g.id].ur : <span className="muted xs">ไม่ประเมิน</span>}</td></>}</tr>)}</tbody>
     </table>
@@ -875,7 +879,7 @@ function Criteria({ S }){
       <li><W t="Safety Talk = % การเข้าร่วม (สะสมถึงวันที่คำนวณ) ÷ เป้า เข้าร่วมถึงเป้า ได้คะแนนเต็ม"/></li>
       <li><W t="WeSafe = คิดคะแนนทีละเดือน (ใบงาน ÷ เป้าต่อเดือน สูงสุด 100%) แล้วเฉลี่ยทุกเดือน ไม่นับเดือนที่ได้รับยกเว้น"/></li>
       <li><W t="Unsafe Report = จำนวนเรื่อง ที่ได้รับเรื่องแล้วในรอบ ÷ เป้า สูงสุด 100% (เป้ารอบละครึ่งหนึ่ง ของเป้าทั้งปี คิดตามเวลา ที่ผ่านไปในรอบ)"/></li>
-      <li><W t="ผจก.กฟส. S/XS และ หผ./ชผ. = คะแนนเฉลี่ย ของ พชง./ชชง. ในสังกัด"/></li>
+      <li><W t="ผจก.กฟส. S/XS และ หผ./ชผ. = Safety Talk ของตนเอง ส่วน WeSafe และ Unsafe Report ใช้ค่าเฉลี่ย ของ พชง./ชชง. ในสังกัด"/></li>
       <li><W t="กิจกรรมที่ไม่ประเมิน ในกลุ่มนั้น จะเฉลี่ยน้ำหนัก ไปยังกิจกรรมอื่น"/></li>
     </ul>
     <h3>เทียบระดับ PEATA</h3>
@@ -1100,7 +1104,7 @@ function ScoreTab({ members, roster, settings, goMembers }){
     const pct = c => c.status==="off" ? "ไม่ประเมิน" : c.p;
     const rows = res.rows.map((r,i)=>({
       "ลำดับ":i+1, "หน่วยงาน":officeName(r.office), "รหัสพนักงาน":r.empId, "ชื่อ-สกุล":r.fullName, "ตำแหน่ง":r.position, "สังกัด":r.department,
-      "กลุ่ม":(GROUP_BY_ID[r.group]||{}).short, "คิดจากค่าเฉลี่ย พชง./ชชง. (คน)":r.lead?r.lead.n:"",
+      "กลุ่ม":(GROUP_BY_ID[r.group]||{}).short, "WeSafe/Unsafe เฉลี่ยจาก พชง./ชชง. (คน)":r.lead?r.lead.n:"",
       "Safety Talk เข้าร่วม (ครั้ง)":r.st.a!=null?r.st.a+"/"+r.st.t:"", "Safety Talk % เข้าร่วมจริง":r.st.raw!=null?r.st.raw:"", "Safety Talk เป้า %":r.st.tgt!=null?r.st.tgt:"", "Safety Talk คะแนน":pct(r.st),
       "WeSafe ใบงานรวม":r.ws.c!=null?r.ws.c:"", "WeSafe จำนวนเดือน":r.ws.m!=null?r.ws.m:"", "WeSafe เป้า/เดือน":r.ws.per!=null?r.ws.per:"", "WeSafe % (เฉลี่ยรายเดือน)":pct(r.ws),
       "Unsafe เรื่อง":r.ur.c!=null?r.ur.c:"", "Unsafe เป้า ณ วันคำนวณ":r.ur.t!=null?r.ur.t:"", "Unsafe เป้าทั้งปี":r.ur.ty!=null?r.ur.ty:"", "Unsafe %":pct(r.ur),
@@ -1118,7 +1122,7 @@ function ScoreTab({ members, roster, settings, goMembers }){
       ["คะแนนการมีส่วนร่วมด้านความปลอดภัย การประเมิน"+round.title],["ช่วงประเมิน", round.label],["ข้อมูลถึงวันที่", thDate(res.asOf)],
       ["น้ำหนัก","Safety Talk "+S.weights.st+"% · WeSafe "+S.weights.ws+"% · Unsafe Report "+S.weights.ur+"%"],
       ["เกณฑ์ระดับ 1–5", S.levels.join(" / ")], [],
-      ["กลุ่ม","Safety Talk % ที่ได้เต็ม","WeSafe ใบ/คน/เดือน","Unsafe เรื่อง/คน/ปี"], ...GROUPS.map(g=>g.lead ? [g.short, "เฉลี่ยจาก พชง./ชชง. ใน"+(g.lead==="dept"?"แผนก":" กฟส."), "", ""] : [g.short, S.groups[g.id].st, S.groups[g.id].ws, S.groups[g.id].ur]),
+      ["กลุ่ม","Safety Talk % ที่ได้เต็ม","WeSafe ใบ/คน/เดือน","Unsafe เรื่อง/คน/ปี"], ...GROUPS.map(g=>g.lead ? [g.short, S.groups[g.id].st, "เฉลี่ยจาก พชง./ชชง. ใน"+(g.lead==="dept"?"แผนก":" กฟส."), "เฉลี่ยจาก พชง./ชชง. ใน"+(g.lead==="dept"?"แผนก":" กฟส.")] : [g.short, S.groups[g.id].st, S.groups[g.id].ws, S.groups[g.id].ur]),
       [], ["Safety Talk","% เข้าร่วม ÷ เป้า (เข้าร่วมถึงเป้า = เต็ม 100%)"],
       ["WeSafe","คิดคะแนนทีละเดือน (ใบงาน ÷ เป้าต่อเดือน สูงสุด 100%) แล้วเฉลี่ยทุกเดือน"],
       ["Unsafe Report","เป้าของรอบ = ครึ่งหนึ่งของเป้าทั้งปี คิดตามสัดส่วนเวลาที่ผ่านไปในรอบ"]
@@ -1174,7 +1178,7 @@ function ScoreTab({ members, roster, settings, goMembers }){
             <td className="nw">{officeName(r.office)}</td>
             <td><b><W t={r.fullName}/></b><div className="xs muted"><W t={[r.position,r.department].filter(Boolean).join(" · ")}/></div></td>
             <td className="nw">{(GROUP_BY_ID[r.group]||{}).short}{r.lead && <div className="xs muted">เฉลี่ยจาก {r.lead.n} คน</div>}</td>
-            <td className="c"><CellComp c={r.st} sub={r.lead ? "เฉลี่ย "+(r.st.n||0)+" คน" : (r.st.a!=null?r.st.a+"/"+r.st.t+" ครั้ง ("+r.st.raw+"%)":"")}/></td>
+            <td className="c"><CellComp c={r.st} sub={r.st.a!=null?r.st.a+"/"+r.st.t+" ครั้ง ("+r.st.raw+"%)":""}/></td>
             <td className="c"><CellComp c={r.ws} sub={r.lead ? "เฉลี่ย "+(r.ws.n||0)+" คน" : (r.ws.c!=null?r.ws.c+" ใบ/"+r.ws.m+" ด.":"")}/></td>
             <td className="c"><CellComp c={r.ur} sub={r.lead ? "เฉลี่ย "+(r.ur.n||0)+" คน" : (r.ur.c!=null?r.ur.c+"/"+fmt(r.ur.t)+" เรื่อง":"")}/></td>
             <td className="c b" style={{fontSize:15}}>{fmt(r.score,2)}</td>
@@ -1474,8 +1478,8 @@ function SettingsTab({ settings, cfg }){
       <div className="tblw" style={{maxHeight:"none"}}><table className="tbl">
         <thead><tr><th>กลุ่ม</th><th className="c">Safety Talk<br/><span className="xs">% เข้าร่วม ที่ได้เต็ม</span></th><th className="c">WeSafe<br/><span className="xs">ใบ/คน/เดือน</span></th><th className="c">Unsafe<br/><span className="xs">เรื่อง/คน/ปี</span></th></tr></thead>
         <tbody>{GROUPS.map(g=><tr key={g.id}><td><b>{g.short}</b><div className="xs muted"><W t={g.name}/></div></td>
-          {g.lead ? <td className="c xs muted" colSpan={3}><W t={g.lead==="dept" ? "ไม่ต้องตั้งเป้า — คะแนน = ค่าเฉลี่ยของ พชง./ชชง. ในแผนกเดียวกัน" : "ไม่ต้องตั้งเป้า — คะแนน = ค่าเฉลี่ยของ พชง./ชชง. ใน กฟส. นั้น"}/></td> : <>
           <td className="c"><input className="inp num" type="number" min="0" max="100" value={S.groups[g.id].st} onChange={e=>setG(g.id,"st",e.target.value)}/></td>
+          {g.lead ? <td className="c xs muted" colSpan={2}><W t={g.lead==="dept" ? "ไม่ต้องตั้งเป้า — ใช้ค่าเฉลี่ยของ พชง./ชชง. ในแผนกเดียวกัน" : "ไม่ต้องตั้งเป้า — ใช้ค่าเฉลี่ยของ พชง./ชชง. ใน กฟส. นั้น"}/></td> : <>
           <td className="c"><input className="inp num" type="number" min="0" value={S.groups[g.id].ws} onChange={e=>setG(g.id,"ws",e.target.value)}/></td>
           <td className="c"><input className="inp num" type="number" min="0" value={S.groups[g.id].ur} onChange={e=>setG(g.id,"ur",e.target.value)}/></td></>}</tr>)}</tbody>
       </table></div>
