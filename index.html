@@ -143,6 +143,34 @@ details.dg summary{cursor:pointer;font-weight:700;color:var(--pea-d)}
 .kv{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;font-size:13.5px}
 .g2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .g2>*{min-width:0}
+/* รายงานสำหรับพิมพ์ / บันทึกเป็น PDF */
+#print-root{display:none}
+body.printing #root{display:none}
+body.printing #print-root{display:block}
+.pr{background:#fff;color:#111;padding:14px;font-size:10.5pt;line-height:1.45}
+.pr *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.pr-bar{display:flex;gap:8px;justify-content:flex-end;margin-bottom:10px}
+.pr-t{font-size:15pt;font-weight:800;color:var(--pea-d)}
+.pr-s{font-size:9.5pt;color:#333}
+.pr-tb{width:100%;border-collapse:collapse;margin-top:10px}
+.pr-tb thead{display:table-header-group}
+.pr-tb.keep{break-inside:avoid;page-break-inside:avoid}
+.pr-tb tr{break-inside:avoid;page-break-inside:avoid}
+.pr-tb th,.pr-tb td{border:0.5pt solid #C9C2D3;padding:3px 6px;font-size:9.5pt;line-height:1.35;vertical-align:middle}
+.pr-tb th{background:#F4EEFA;color:var(--pea-d);font-weight:700;text-align:center;font-size:9pt}
+.pr-tb td.c{text-align:center}
+.pr-tb td.b{font-weight:700}
+.pr-tb .d{color:#666;font-size:8.5pt}
+.pr-og th{text-align:left;background:var(--t,#F4EEFA);color:var(--c,var(--pea-d));border-left:3pt solid var(--c,var(--pea));font-size:10.5pt}
+.pr-tb .lv{font-size:8.5pt;padding:1px 7px}
+.pr-n{font-size:8.5pt;color:#555;margin-top:6px}
+@media screen{ .pr{overflow-x:auto} .pr-tb{min-width:900px} }
+@page{size:A4 landscape;margin:10mm 10mm 12mm}
+@media print{
+  html,body{background:#fff}
+  .pr{padding:0}
+  .pr-bar{display:none}
+}
 @media (max-width:760px){
   .stats{grid-template-columns:repeat(2,1fr)}
   .g2{grid-template-columns:1fr}
@@ -175,6 +203,7 @@ details.dg summary{cursor:pointer;font-weight:700;color:var(--pea-d)}
 </head>
 <body>
 <div id="root"><div style="padding:40px;text-align:center;color:#888">กำลังโหลด…</div></div>
+<div id="print-root"></div>
 
 <!-- ═══════════ ส่วนคำนวณ (JavaScript ธรรมดา — ทดสอบแยกได้) ═══════════ -->
 <script id="core">
@@ -782,6 +811,7 @@ function Lv({ lv }){
   return <span className={"lv lv"+lv}>ระดับ {lv}</span>;
 }
 function Spin(){ return <span className="spin"/>; }
+function DlIcon(){ return <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 4v11"/><path d="M7 10.5l5 5 5-5"/><path d="M5 20h14"/></svg>; }
 function Logo(){
   return <div className="logo"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 2l8 3v6c0 5-3.4 9.3-8 11-4.6-1.7-8-6-8-11V5l8-3z"/><path d="M8.5 12.5l2.4 2.4 4.8-5.3"/></svg></div>;
 }
@@ -822,6 +852,107 @@ function CompBar({ k, c, w, lead }){
   </div>;
 }
 
+/* ════════ ส่งออก Excel / PDF จากหน้าแดชบอร์ด (ใช้เฉพาะข้อมูลสาธารณะ ชื่อเซ็นเซอร์แล้ว) ════════ */
+const compScore = c => c && !c.off && !c.na && c.p!=null ? Number(Number(c.p).toFixed(1)) : null;
+const lvText = lv => lv==null ? "ไม่มีผล" : lv===0 ? "ต่ำกว่าระดับ 1" : "ระดับ "+lv;
+const dpOf = r => r.dp && !/^กฟ/.test(r.dp) ? r.dp : "-";
+const SZ_LABEL = { main:"กฟจ.", S:"กฟส. S", XS:"กฟส. XS" };
+const safeFile = t => String(t).replace(/[\/:*?"<>|]+/g,"-").replace(/\s+/g," ").trim();
+function avgOf(rs){ const sc = rs.filter(x=>x.s!=null); return sc.length ? sc.reduce((a,x)=>a+x.s,0)/sc.length : null; }
+
+function exportDashboardExcel({ list, S, meta, R, ftext, fileBase }){
+  const leadNote = r => r.ld!=null ? "WeSafe/Unsafe เฉลี่ยจาก พชง./ชชง. ในสังกัด "+r.ld+" คน" : "";
+  const head = ["ลำดับ","หน่วยงาน","ชื่อ - นามสกุล","แผนก","ตำแหน่ง","กลุ่ม",
+    "Safety Talk คะแนน (%)","Safety Talk รายละเอียด","WeSafe คะแนน (%)","WeSafe รายละเอียด","Unsafe Report คะแนน (%)","Unsafe Report รายละเอียด",
+    "คะแนนรวม","ระดับ","หมายเหตุ"];
+  const body = list.map((r,i)=>[ i+1, officeName(r.o), r.n, dpOf(r), r.pos||"", (GROUP_BY_ID[r.g]||{}).short||"",
+    compScore(r.st), compText("st",r.st,false), compScore(r.ws), compText("ws",r.ws,r.ld!=null), compScore(r.ur), compText("ur",r.ur,r.ld!=null),
+    r.s!=null ? Number(Number(r.s).toFixed(1)) : null, lvText(r.lv), leadNote(r) ]);
+  const top = [
+    ["คะแนนการมีส่วนร่วม ด้านความปลอดภัย · PEA ลำพูน"+(R?" · การประเมิน"+R.title:"")],
+    [(R?"ช่วงประเมิน "+R.label+" · ":"")+"ข้อมูลถึงวันที่ "+thDate(meta.asOf)+(meta.publishedAt?" · ปรับปรุงเมื่อ "+thDateTime(meta.publishedAt):"")],
+    [ftext+" · "+list.length+" คน · คะแนนเฉลี่ย "+fmt(avgOf(list))],
+    ["ชื่อเซ็นเซอร์นามสกุล ตามแนวทาง PDPA"], []
+  ];
+  const ws = XLSX.utils.aoa_to_sheet([...top, head, ...body]);
+  ws["!cols"] = [6,16,24,8,14,18,12,26,12,26,12,22,10,14,40].map(w=>({ wch:w }));
+  ws["!merges"] = [0,1,2,3].map(r=>({ s:{ r, c:0 }, e:{ r, c:head.length-1 } }));
+  ws["!autofilter"] = { ref: XLSX.utils.encode_range({ s:{ r:top.length, c:0 }, e:{ r:top.length+body.length, c:head.length-1 } }) };
+
+  /* สรุปรายหน่วยงาน */
+  const lvs = [5,4,3,2,1,0];
+  const sumRows = OFFICES.map(o=>({ o, rs:list.filter(r=>r.o===o.id) })).filter(x=>x.rs.length).map(({o,rs})=>[
+    o.name, SZ_LABEL[o.sz]||"", rs.length, avgOf(rs)!=null ? Number(avgOf(rs).toFixed(1)) : null, ...lvs.map(l=>rs.filter(r=>r.lv===l).length), rs.filter(r=>r.lv==null).length ]);
+  const total = ["รวม","",list.length, avgOf(list)!=null ? Number(avgOf(list).toFixed(1)) : null, ...lvs.map(l=>list.filter(r=>r.lv===l).length), list.filter(r=>r.lv==null).length];
+  const ws2 = XLSX.utils.aoa_to_sheet([["สรุปรายหน่วยงาน · "+ftext],[],
+    ["หน่วยงาน","ขนาด","จำนวน (คน)","คะแนนเฉลี่ย","ระดับ 5","ระดับ 4","ระดับ 3","ระดับ 2","ระดับ 1","ต่ำกว่าระดับ 1","ไม่มีผล"], ...sumRows, total]);
+  ws2["!cols"] = [20,10,11,12,9,9,9,9,9,14,9].map(w=>({ wch:w }));
+
+  /* เกณฑ์ */
+  const ws3 = XLSX.utils.aoa_to_sheet([
+    ["เกณฑ์การให้คะแนน"+(S.confirmed?"":" (เกณฑ์ทดลอง รอมติที่ประชุม)")],
+    ["คะแนนรวม","Safety Talk "+S.weights.st+"% + WeSafe "+S.weights.ws+"% + Unsafe Report "+S.weights.ur+"%"],
+    ["เทียบระดับ PEATA", [1,2,3,4,5].map(l=>"ระดับ "+l+" ≥ "+S.levels[l-1]).join(" · ")], [],
+    ["กลุ่ม","Safety Talk % ที่ได้เต็ม","WeSafe ใบ/คน/เดือน","Unsafe Report เรื่อง/คน/ปี"],
+    ...GROUPS.map(g=>{ const t = S.groups[g.id]||{}; const lead = g.lead ? "เฉลี่ยจาก พชง./ชชง. ใน"+(g.lead==="dept"?"แผนก":" กฟส.") : null;
+      return [g.short, t.st>0 ? t.st : "ไม่ประเมิน", lead || (t.ws>0 ? t.ws : "ไม่ประเมิน"), lead || (t.ur>0 ? t.ur : "ไม่ประเมิน")]; }),
+    [], ["Safety Talk","% การเข้าร่วม ÷ เป้า เข้าร่วมถึงเป้า ได้คะแนนเต็ม"],
+    ["WeSafe","คิดคะแนนทีละเดือน ใบงาน ÷ เป้าต่อเดือน สูงสุด 100% แล้วเฉลี่ยทุกเดือน ไม่นับเดือนที่ได้รับยกเว้น"],
+    ["Unsafe Report","จำนวนเรื่องที่ได้รับเรื่องแล้ว ÷ เป้า สูงสุด 100% เป้ารอบละครึ่งหนึ่งของเป้าทั้งปี คิดตามเวลาที่ผ่านไปในรอบ"]
+  ]);
+  ws3["!cols"] = [22,60,22,24].map(w=>({ wch:w }));
+
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, "คะแนน");
+  XLSX.utils.book_append_sheet(wb, ws2, "สรุปรายหน่วยงาน");
+  XLSX.utils.book_append_sheet(wb, ws3, "เกณฑ์");
+  XLSX.writeFile(wb, fileBase+".xlsx");
+}
+
+function PrintReport({ list, S, meta, R, ftext, grouped, onClose }){
+  const groups = grouped
+    ? OFFICES.map(o=>({ o, rows:list.filter(r=>r.o===o.id) })).filter(g=>g.rows.length)
+    : [{ o:null, rows:list }];
+  const cols = grouped ? 10 : 11, anyLead = list.some(r=>r.ld!=null);
+  const cell = (c, k, lead) => {
+    const p = compScore(c);
+    if(p==null) return <td className="c d">{c && c.off ? "ไม่ประเมิน" : "—"}</td>;
+    let d = "";
+    if(!lead && k==="st" && c.t!=null) d = c.a+"/"+c.t;
+    if(!lead && k==="ws" && c.c!=null) d = c.c+" ใบ";
+    if(!lead && k==="ur" && c.c!=null) d = c.c+" เรื่อง";
+    return <td className="c">{fmt(p)}{lead ? "*" : ""}{d && <span className="d"> ({d})</span>}</td>;
+  };
+  return <div className="pr">
+    <div className="pr-bar"><button className="btn sm" onClick={()=>window.print()}>พิมพ์ / บันทึก PDF</button><button className="btn sm" onClick={onClose}>กลับ</button></div>
+    <div className="pr-t"><W t="คะแนนการมีส่วนร่วม ด้านความปลอดภัย"/></div>
+    <div className="pr-s"><W t={"PEA ลำพูน"+(R?" · การประเมิน"+R.title+" · ช่วงประเมิน "+R.label:"")+" · ข้อมูลถึงวันที่ "+thDate(meta.asOf)}/></div>
+    <div className="pr-s"><W t={ftext+" · "+list.length+" คน · คะแนนเฉลี่ย "+fmt(avgOf(list))}/></div>
+    <div className="pr-s"><W t={"คะแนนรวม = Safety Talk "+S.weights.st+"% + WeSafe "+S.weights.ws+"% + Unsafe Report "+S.weights.ur+"% · ระดับ 1–5 เมื่อคะแนนรวม ≥ "+S.levels.join(" / ")+(S.confirmed?"":" · เกณฑ์ทดลอง รอมติที่ประชุม")}/></div>
+    {groups.map(g=><table className={"pr-tb"+(g.o?" sz-"+g.o.sz:"")+(g.o && g.rows.length<=18?" keep":"")} key={g.o?g.o.id:"all"}>
+      <thead>
+        {g.o && <tr className="pr-og"><th colSpan={cols}><W t={g.o.name+" · "+g.rows.length+" คน · เฉลี่ย "+fmt(avgOf(g.rows))}/></th></tr>}
+        <tr>
+          <th style={{width:"4%"}}>ลำดับ</th>
+          {!grouped && <th style={{width:"9.5%"}}>หน่วยงาน</th>}
+          <th>ชื่อ - นามสกุล</th><th style={{width:"5.5%"}}>แผนก</th><th style={{width:grouped?"10%":"9%"}}>ตำแหน่ง</th><th style={{width:"14%"}}>กลุ่ม</th>
+          <th style={{width:grouped?"9.5%":"9%"}}>Safety Talk<br/>({S.weights.st}%)</th><th style={{width:grouped?"9%":"8.5%"}}>WeSafe<br/>({S.weights.ws}%)</th><th style={{width:grouped?"10.5%":"9.5%"}}>Unsafe Report<br/>({S.weights.ur}%)</th>
+          <th style={{width:grouped?"8%":"7%"}}>คะแนนรวม</th><th style={{width:"8.5%"}}>ระดับ</th>
+        </tr>
+      </thead>
+      <tbody>{g.rows.map((r,i)=><tr key={r._k||i}>
+        <td className="c">{i+1}</td>
+        {!grouped && <td><W t={officeName(r.o)}/></td>}
+        <td><W t={r.n}/></td><td className="c">{dpOf(r)}</td><td><W t={r.pos||"-"}/></td><td><W t={(GROUP_BY_ID[r.g]||{}).short||"-"}/></td>
+        {cell(r.st,"st",false)}{cell(r.ws,"ws",r.ld!=null)}{cell(r.ur,"ur",r.ld!=null)}
+        <td className="c b">{fmt(r.s)}</td><td className="c"><Lv lv={r.lv}/></td>
+      </tr>)}</tbody>
+    </table>)}
+    {anyLead && <div className="pr-n"><W t="* ผจก.กฟส. S/XS และ หผ./ชผ. : WeSafe และ Unsafe Report เป็นค่าเฉลี่ย ของ พชง./ชชง. ในสังกัด"/></div>}
+    <div className="pr-n"><W t={"ชื่อเซ็นเซอร์นามสกุล ตามแนวทาง PDPA · พิมพ์เมื่อ "+thDateTime(Date.now())}/></div>
+  </div>;
+}
+
 /* ════════ แดชบอร์ด (ใช้ร่วม: หน้าสาธารณะ + ตัวอย่างในหน้าแอดมิน) ════════ */
 function Dashboard({ data }){
   const meta = data.meta || {}, S = normSettings(meta.settings);
@@ -829,6 +960,20 @@ function Dashboard({ data }){
   const [q,setQ] = useState(""), [off,setOff] = useState(""), [grp,setGrp] = useState(""), [sort,setSort] = useState("office"), [lim,setLim] = useState(150);
   const [open,setOpen] = useState({});
   const toggle = k => setOpen(o=>({ ...o, [k]: !o[k] }));
+  const [printing,setPrinting] = useState(false);
+  const R = meta.round ? roundInfo(meta.round) : null;
+  const ftext = ["หน่วยงาน: "+(off ? officeName(off) : "ทั้งหมด"), "กลุ่ม: "+(grp ? (GROUP_BY_ID[grp]||{}).short : "ทุกกลุ่ม"), q.trim() ? "ค้นหา: "+q.trim() : ""].filter(Boolean).join(" · ");
+  const fileBase = safeFile("คะแนนการมีส่วนร่วม "+(R ? R.id : "")+" "+(off ? officeName(off) : "ทั้งหมด")+(grp ? " "+(GROUP_BY_ID[grp]||{}).short : ""));
+  const xlsx = () => { try { exportDashboardExcel({ list, S, meta, R, ftext, fileBase }); } catch(e){ alert("ส่งออก Excel ไม่สำเร็จ: "+e.message); } };
+  useEffect(()=>{
+    if(!printing) return;
+    const oldTitle = document.title;
+    document.body.classList.add("printing"); document.title = fileBase; window.scrollTo(0,0);
+    const done = ()=>setPrinting(false);
+    window.addEventListener("afterprint", done);
+    const t = setTimeout(()=>window.print(), 400);
+    return ()=>{ clearTimeout(t); window.removeEventListener("afterprint", done); document.body.classList.remove("printing"); document.title = oldTitle; };
+  }, [printing]);
   useEffect(()=>setLim(150), [q,off,grp,sort]);
   const list = useMemo(()=>{
     const nq = q.replace(/\s+/g,"").toLowerCase();
@@ -879,7 +1024,12 @@ function Dashboard({ data }){
     </div>
 
     {list.length===0 && <div className="card center muted">ไม่พบรายชื่อที่ค้นหา</div>}
-    {list.length>0 && <div className="xs muted" style={{margin:"0 2px 6px"}}><W t="แตะที่ชื่อ เพื่อดูคะแนนแยก 3 กิจกรรม"/></div>}
+    {list.length>0 && <div className="row" style={{margin:"0 2px 8px",gap:8,flexWrap:"nowrap"}}>
+      <span className="xs muted" style={{flex:1,minWidth:0}}><W t="แตะที่ชื่อ เพื่อดูคะแนนแยก 3 กิจกรรม"/></span>
+      <button type="button" className="btn sm" onClick={xlsx} title={"ส่งออก "+list.length+" คน ตามตัวกรองที่เลือก"}><DlIcon/>Excel</button>
+      <button type="button" className="btn sm" onClick={()=>setPrinting(true)} title={"ส่งออก "+list.length+" คน ตามตัวกรองที่เลือก"}><DlIcon/>PDF</button>
+    </div>}
+    {printing && ReactDOM.createPortal(<PrintReport list={list} S={S} meta={meta} R={R} ftext={ftext} grouped={sort==="office"} onClose={()=>setPrinting(false)}/>, document.getElementById("print-root"))}
     {list.length>0 && <div className="sct">
       <div className="sc-head sc-cols"><span className="c-no">ลำดับ</span><span>ชื่อ - นามสกุล</span><span className="c-dp">แผนก</span><span className="c-pos">ตำแหน่ง</span><span className="c-s">คะแนนรวม</span><span className="c-lv">ระดับ</span><span/></div>
       {(()=>{
@@ -1270,7 +1420,7 @@ function ScoreTab({ members, roster, settings, goMembers }){
       <Diag res={res}/>
       <details className="card" style={{marginTop:12}}>
         <summary className="b" style={{cursor:"pointer",color:"var(--pea-d)"}}>ดูตัวอย่างหน้าแดชบอร์ด (ก่อนเผยแพร่)</summary>
-        <div style={{marginTop:12}}><Dashboard data={{ meta:{ settings:res.settings, asOf:res.asOf }, rows:publicRows(res.rows) }}/></div>
+        <div style={{marginTop:12}}><Dashboard data={{ meta:{ round:round.id, settings:res.settings, asOf:res.asOf }, rows:publicRows(res.rows) }}/></div>
       </details>
     </>}
   </>;
