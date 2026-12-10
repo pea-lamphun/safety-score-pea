@@ -55,6 +55,18 @@ label.lb{display:block;font-size:13px;font-weight:600;color:var(--ink-2);margin:
 .tab{flex:none;border:1px solid var(--line);background:#fff;border-radius:999px;padding:6px 14px;font-weight:600;cursor:pointer;white-space:nowrap;font-size:14px}
 .tab.on{background:var(--pea);border-color:var(--pea);color:#fff}
 .tab .cnt{font-size:12px;opacity:.8;margin-left:4px}
+/* แท็บหน่วยงานในแดชบอร์ด: แสดงครบทุกแท็บ ไม่ต้องเลื่อน แยกสีตามขนาด */
+.otabs{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center}
+.og{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.og-l{font-size:12.5px;font-weight:700;white-space:nowrap;margin-right:2px}
+.otab{--c:#374151;--t:#F3F4F6;border:1.5px solid var(--c);background:var(--t);color:var(--c);border-radius:999px;padding:5px 13px;font:inherit;font-weight:600;font-size:14px;cursor:pointer;white-space:nowrap}
+.otab .cnt{font-size:12px;opacity:.85;margin-left:4px}
+.otab:hover{filter:brightness(.97)}
+.otab.on{background:var(--c);color:#fff}
+.sz-main{--c:var(--pea);--t:var(--pea-50)}
+.sz-S{--c:#0F766E;--t:#ECFDF9}
+.sz-XS{--c:#B45309;--t:#FFF7E6}
+.og-l.sz-main,.og-l.sz-S,.og-l.sz-XS{color:var(--c)}
 .navtabs{display:flex;gap:4px;margin-top:12px;overflow-x:auto}
 .navtab{flex:none;border:0;background:rgba(255,255,255,.12);color:#fff;border-radius:10px 10px 0 0;padding:8px 16px;font-weight:700;cursor:pointer;white-space:nowrap}
 .navtab.on{background:#fff;color:var(--pea-d)}
@@ -81,11 +93,11 @@ label.lb{display:block;font-size:13px;font-weight:600;color:var(--ink-2);margin:
 .bar i{display:block;height:100%;border-radius:99px}
 /* ตารางคะแนนแบบย่อ: 1 คน = 1 บรรทัด กดเพื่อดูคะแนนแยก 3 กิจกรรม */
 .sct{background:#fff;border:1px solid var(--line);border-radius:var(--r);overflow:hidden;margin-bottom:12px}
-.sc-cols{display:grid;grid-template-columns:44px minmax(0,1.5fr) minmax(0,1fr) 84px 118px 26px;gap:8px;align-items:center}
+.sc-cols{display:grid;grid-template-columns:44px minmax(0,1.5fr) minmax(0,.8fr) minmax(0,1fr) 84px 118px 26px;gap:8px;align-items:center}
 .sc-head{padding:9px 14px;background:var(--pea-50);color:var(--pea-d);font-size:13px;font-weight:700;border-bottom:1px solid var(--line)}
 .sc-head span{color:inherit;font-size:inherit;font-weight:inherit;white-space:nowrap}
 .sc-head .c-s,.sc-head .c-lv{text-align:center}
-.sc-grp{padding:7px 14px;background:#FBF8FE;border-bottom:1px solid var(--line);font-size:13px;font-weight:700;color:var(--pea-d);display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
+.sc-grp{padding:7px 14px 7px 10px;background:var(--t,#FBF8FE);border-bottom:1px solid var(--line);border-left:4px solid var(--c,var(--pea));font-size:13px;font-weight:700;color:var(--c,var(--pea-d));display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
 .sc-row{border-bottom:1px solid #F0EBF5}
 .sc-row:last-child{border-bottom:0}
 .sc-line{width:100%;padding:9px 14px;background:none;border:0;font:inherit;color:inherit;text-align:left;cursor:pointer}
@@ -94,7 +106,7 @@ label.lb{display:block;font-size:13px;font-weight:600;color:var(--ink-2);margin:
 .sc-row.open .sc-line{background:#F6F0FB}
 .c-no{color:var(--muted);font-size:13px;text-align:center}
 .c-nm b{font-weight:700;font-size:15px;line-height:1.35}
-.c-pos{font-size:13.5px;color:var(--muted)}
+.c-pos,.c-dp{font-size:13.5px;color:var(--muted)}
 .m-pos{display:none;font-size:12.5px;color:var(--muted);margin-top:1px}
 .c-s{text-align:center;font-size:17px;font-weight:800;color:var(--pea-d)}
 .c-lv{text-align:center}
@@ -141,7 +153,9 @@ details.dg summary{cursor:pointer;font-weight:700;color:var(--pea-d)}
   .sc-cols{grid-template-columns:minmax(0,1fr) 62px 106px 12px;gap:6px}
   .sc-head{font-size:12.5px}
   .sc-line .lv{font-size:12px;padding:2px 8px}
-  .c-no,.c-pos{display:none}
+  .otabs{gap:7px 12px}
+  .otab{padding:4px 11px;font-size:13.5px}
+  .c-no,.c-pos,.c-dp{display:none}
   .m-pos{display:block}
   .sc-head,.sc-grp,.sc-line{padding-left:11px;padding-right:11px}
   .sc-det{padding:4px 11px 12px}
@@ -165,16 +179,16 @@ details.dg summary{cursor:pointer;font-weight:700;color:var(--pea-d)}
 <script id="core">
 /* ── หน่วยงาน 10 แห่ง (id เดียวกับระบบลงทะเบียน Safety Talk) ── */
 var OFFICES = [
-  { id:"lampun",        name:"กฟจ.ลำพูน",         bare:"ลำพูน", abbr:"ลพ" },
-  { id:"pasang",        name:"กฟส.ป่าซาง",        bare:"ป่าซาง", abbr:"ปซ" },
-  { id:"banhong",       name:"กฟส.บ้านโฮ่ง",      bare:"บ้านโฮ่ง", abbr:"บฮ" },
-  { id:"li",            name:"กฟส.ลี้",            bare:"ลี้" },
-  { id:"banthi",        name:"กฟส.บ้านธิ",        bare:"บ้านธิ", abbr:"บธ" },
-  { id:"maeta",         name:"กฟส.แม่ทา",         bare:"แม่ทา" },
-  { id:"nakornchadee",  name:"กฟส.นครเจดีย์",     bare:"นครเจดีย์" },
-  { id:"wiangnonglong", name:"กฟส.เวียงหนองล่อง", bare:"เวียงหนองล่อง" },
-  { id:"thunghuachang", name:"กฟส.ทุ่งหัวช้าง",   bare:"ทุ่งหัวช้าง" },
-  { id:"maetuen",       name:"กฟส.แม่ตืน",        bare:"แม่ตืน" }
+  { id:"lampun",        name:"กฟจ.ลำพูน",         bare:"ลำพูน", abbr:"ลพ", sz:"main" },
+  { id:"pasang",        name:"กฟส.ป่าซาง",        bare:"ป่าซาง", abbr:"ปซ", sz:"S" },
+  { id:"banhong",       name:"กฟส.บ้านโฮ่ง",      bare:"บ้านโฮ่ง", abbr:"บฮ", sz:"S" },
+  { id:"li",            name:"กฟส.ลี้",            bare:"ลี้", sz:"S" },
+  { id:"banthi",        name:"กฟส.บ้านธิ",        bare:"บ้านธิ", abbr:"บธ", sz:"S" },
+  { id:"maeta",         name:"กฟส.แม่ทา",         bare:"แม่ทา", sz:"XS" },
+  { id:"nakornchadee",  name:"กฟส.นครเจดีย์",     bare:"นครเจดีย์", sz:"XS" },
+  { id:"wiangnonglong", name:"กฟส.เวียงหนองล่อง", bare:"เวียงหนองล่อง", sz:"XS" },
+  { id:"thunghuachang", name:"กฟส.ทุ่งหัวช้าง",   bare:"ทุ่งหัวช้าง", sz:"XS" },
+  { id:"maetuen",       name:"กฟส.แม่ตืน",        bare:"แม่ตืน", sz:"XS" }
 ];
 var OFFICE_BY_ID = {}; OFFICES.forEach(function(o,i){ o.order=i; OFFICE_BY_ID[o.id]=o; });
 function officeName(id){ return (OFFICE_BY_ID[id]||{}).name || id || "-"; }
@@ -848,16 +862,23 @@ function Dashboard({ data }){
           <option value="score">เรียงคะแนนสูง → ต่ำ</option>
         </select>
       </div>
-      <div className="tabs">
-        <button className={"tab"+(off===""?" on":"")} onClick={()=>setOff("")}>ทั้งหมด<span className="cnt">{all.length}</span></button>
-        {OFFICES.filter(o=>offCounts[o.id]).map(o=><button key={o.id} className={"tab"+(off===o.id?" on":"")} onClick={()=>setOff(o.id)}>{o.name}<span className="cnt">{offCounts[o.id]}</span></button>)}
+      <div className="otabs">
+        {[["main",""],["S","กฟส. S"],["XS","กฟส. XS"]].map(([sz,label])=>{
+          const os = OFFICES.filter(o=>o.sz===sz && offCounts[o.id]);
+          if(!os.length && sz!=="main") return null;
+          return <div className="og" key={sz}>
+            {label && <span className={"og-l sz-"+sz}>{label}</span>}
+            {sz==="main" && <button type="button" className={"otab"+(off===""?" on":"")} onClick={()=>setOff("")}>ทั้งหมด<span className="cnt">{all.length}</span></button>}
+            {os.map(o=><button type="button" key={o.id} className={"otab sz-"+sz+(off===o.id?" on":"")} onClick={()=>setOff(o.id)}>{sz==="main" ? o.name : o.bare}<span className="cnt">{offCounts[o.id]}</span></button>)}
+          </div>;
+        })}
       </div>
     </div>
 
     {list.length===0 && <div className="card center muted">ไม่พบรายชื่อที่ค้นหา</div>}
     {list.length>0 && <div className="xs muted" style={{margin:"0 2px 6px"}}><W t="แตะที่ชื่อ เพื่อดูคะแนนแยก 3 กิจกรรม"/></div>}
     {list.length>0 && <div className="sct">
-      <div className="sc-head sc-cols"><span className="c-no">ลำดับ</span><span>ชื่อ - นามสกุล</span><span className="c-pos">ตำแหน่ง</span><span className="c-s">คะแนนรวม</span><span className="c-lv">ระดับ</span><span/></div>
+      <div className="sc-head sc-cols"><span className="c-no">ลำดับ</span><span>ชื่อ - นามสกุล</span><span className="c-dp">แผนก</span><span className="c-pos">ตำแหน่ง</span><span className="c-s">คะแนนรวม</span><span className="c-lv">ระดับ</span><span/></div>
       {(()=>{
         const out = [], shown = list.slice(0,lim);
         let lastO = null, no = 0;
@@ -866,15 +887,17 @@ function Dashboard({ data }){
             lastO = r.o; no = 0;
             const rs = list.filter(x=>x.o===r.o), sc = rs.filter(x=>x.s!=null);
             const av = sc.length ? sc.reduce((a,x)=>a+x.s,0)/sc.length : null;
-            out.push(<div className="sc-grp" key={"g"+r.o}><span>{officeName(r.o)}</span><span className="xs muted nw">{rs.length} คน · เฉลี่ย {fmt(av)}</span></div>);
+            out.push(<div className={"sc-grp sz-"+((OFFICE_BY_ID[r.o]||{}).sz||"main")} key={"g"+r.o}><span>{officeName(r.o)}</span><span className="xs muted nw">{rs.length} คน · เฉลี่ย {fmt(av)}</span></div>);
           }
           no++;
           const isOpen = !!open[r._k];
           const pos = sort==="score" && !off ? [r.pos, officeName(r.o)].filter(Boolean).join(" · ") : (r.pos||"-");
+          const dp = r.dp && !/^กฟ/.test(r.dp) ? r.dp : "-";
           out.push(<div className={"sc-row"+(isOpen?" open":"")} key={r._k}>
             <button type="button" className="sc-line sc-cols" aria-expanded={isOpen} onClick={()=>toggle(r._k)}>
               <span className="c-no">{sort==="score" ? i+1 : no}</span>
-              <span className="c-nm"><b><W t={r.n}/></b><span className="m-pos"><W t={pos}/></span></span>
+              <span className="c-nm"><b><W t={r.n}/></b><span className="m-pos"><W t={(dp!=="-" ? dp+" · " : "")+pos}/></span></span>
+              <span className="c-dp"><W t={dp}/></span>
               <span className="c-pos"><W t={pos}/></span>
               <span className="c-s">{fmt(r.s)}</span>
               <span className="c-lv"><Lv lv={r.lv}/></span>
