@@ -244,10 +244,11 @@ var DEFAULT_SETTINGS = {
   weights: { st:40, ws:30, ur:30 },
   levels: [60, 70, 80, 90, 100],       /* คะแนนขั้นต่ำของระดับ 1–5 (เทียบ "งานสำเร็จถูกต้อง" ใน PEATA) */
   /* st = % เข้าร่วม Safety Talk ที่ได้คะแนนเต็ม · ws = ใบงาน/คน/เดือน · ur = เรื่อง/คน/ปี
-     (กลุ่ม G5, G1 ใช้เฉพาะ st — WeSafe/Unsafe คิดจากค่าเฉลี่ยของ พชง./ชชง.) */
+     (กลุ่ม G5, G1 ใช้เฉพาะ st — WeSafe/Unsafe คิดจากค่าเฉลี่ยของ พชง./ชชง.)
+     off = งดประเมินทั้งกลุ่ม (ไม่คำนวณ ไม่แสดง) — ธ.ค. 2569 งด ผจก.กฟส. และ หผ./ชผ. ไว้ก่อน */
   groups: {
-    G5: { st:80, ws:0,  ur:0 },
-    G1: { st:80, ws:0,  ur:0 },
+    G5: { st:80, ws:0,  ur:0, off:true },
+    G1: { st:80, ws:0,  ur:0, off:true },
     G2: { st:80, ws:2,  ur:3 },
     G3: { st:80, ws:16, ur:6 },
     G4: { st:80, ws:4,  ur:3 }
@@ -451,8 +452,9 @@ function normSettings(s){
   GROUPS.forEach(function(G){ var x=g[G.id]||{}, dd=d.groups[G.id];
     var ur = x.ur!=null && x.ur!=="" && oldUnit ? Number(x.ur)*2 : x.ur;
     /* เกณฑ์ที่บันทึกก่อนมีเป้า Safety Talk ของ ผจก.กฟส./หผ./ชผ. (เดิมเก็บเป็น 0) → ใช้ค่าตั้งต้น */
+    var off = x.off!=null ? !!x.off : !!dd.off;
     if(G.lead && !s.leadSt) x = { st:dd.st, ws:x.ws, ur:x.ur };
-    groups[G.id] = { st:Math.min(100,Math.max(0,numOr(x.st,dd.st))), ws:Math.max(0,numOr(x.ws,dd.ws)), ur:Math.max(0,numOr(ur,dd.ur)) }; });
+    groups[G.id] = { st:Math.min(100,Math.max(0,numOr(x.st,dd.st))), ws:Math.max(0,numOr(x.ws,dd.ws)), ur:Math.max(0,numOr(ur,dd.ur)), off:off }; });
   return {
     weights: { st:Math.max(0,numOr(w.st,d.weights.st)), ws:Math.max(0,numOr(w.ws,d.weights.ws)), ur:Math.max(0,numOr(w.ur,d.weights.ur)) },
     levels: lv, groups: groups, urUnit:"year", leadSt:true, confirmed: !!s.confirmed
@@ -607,9 +609,11 @@ function computeScores(inp){
 
   /* ---- รายคน ---- */
   var rows = [], usedWsNames = {};
+  diag.offSkipped = {};
   Object.keys(members).forEach(function(key){
     var m = members[key]; if(!m || !GROUP_BY_ID[m.group]) return;
     var G = S.groups[m.group];
+    if(G.off){ diag.offSkipped[m.group] = (diag.offSkipped[m.group]||0) + 1; return; }   /* กลุ่มที่งดประเมิน */
     var row = { key:key, office:m.office, group:m.group, fullName:m.fullName, empId:m.empId||"", position:m.position||"", department:m.department||"", warn:[] };
     /* Safety Talk — ทุกกลุ่มวัดจากการเข้าร่วมของตนเอง (รวม ผจก.กฟส. และ หผ./ชผ.) */
     if(!st) row.st = { status:"error", p:null };
@@ -902,6 +906,7 @@ function exportDashboardExcel({ list, S, meta, R, ftext, fileBase, detail }){
     ["เทียบระดับ PEATA", [1,2,3,4,5].map(l=>"ระดับ "+l+" ≥ "+S.levels[l-1]).join(" · ")], [],
     ["กลุ่ม","Safety Talk % ที่ได้เต็ม","WeSafe ใบ/คน/เดือน","Unsafe Report เรื่อง/คน/ปี"],
     ...GROUPS.map(g=>{ const t = S.groups[g.id]||{}; const lead = g.lead ? "เฉลี่ยจาก พชง./ชชง. ใน"+(g.lead==="dept"?"แผนก":" กฟส.") : null;
+      if(t.off) return [g.short, "งดประเมิน", "งดประเมิน", "งดประเมิน"];
       return [g.short, t.st>0 ? t.st : "ไม่ประเมิน", lead || (t.ws>0 ? t.ws : "ไม่ประเมิน"), lead || (t.ur>0 ? t.ur : "ไม่ประเมิน")]; }),
     [], ["Safety Talk","% การเข้าร่วม ÷ เป้า เข้าร่วมถึงเป้า ได้คะแนนเต็ม"],
     ["WeSafe","คิดคะแนนทีละเดือน ใบงาน ÷ เป้าต่อเดือน สูงสุด 100% แล้วเฉลี่ยทุกเดือน ไม่นับเดือนที่ได้รับยกเว้น"],
@@ -970,7 +975,7 @@ function PrintReport({ list, S, meta, R, ftext, grouped, detail, onClose }){
 /* ════════ แดชบอร์ด (ใช้ร่วม: หน้าสาธารณะ + ตัวอย่างในหน้าแอดมิน) ════════ */
 function Dashboard({ data }){
   const meta = data.meta || {}, S = normSettings(meta.settings);
-  const all = useMemo(()=>Object.entries(data.rows||{}).map(([k,r])=>({ ...r, _k:k })), [data]);
+  const all = useMemo(()=>Object.entries(data.rows||{}).map(([k,r])=>({ ...r, _k:k })).filter(r=>!(S.groups[r.g]||{}).off), [data]);
   const [q,setQ] = useState(""), [off,setOff] = useState(""), [grp,setGrp] = useState(""), [sort,setSort] = useState("office"), [lim,setLim] = useState(150);
   const [open,setOpen] = useState({}), [detail,setDetail] = useState(false);
   const isOpenK = k => open[k]!=null ? open[k] : detail;
@@ -1017,7 +1022,7 @@ function Dashboard({ data }){
         <input className="inp" style={{flex:"1 1 220px"}} placeholder="ค้นหาชื่อ เช่น สมชาย" value={q} onChange={e=>setQ(e.target.value)}/>
         <select className="sel" style={{flex:"0 1 200px",width:"auto"}} value={grp} onChange={e=>setGrp(e.target.value)}>
           <option value="">ทุกกลุ่ม</option>
-          {GROUPS.map(g=><option key={g.id} value={g.id}>{g.short}</option>)}
+          {GROUPS.filter(g=>!S.groups[g.id].off).map(g=><option key={g.id} value={g.id}>{g.short}</option>)}
         </select>
         <select className="sel" style={{flex:"0 1 170px",width:"auto"}} value={sort} onChange={e=>setSort(e.target.value)}>
           <option value="office">เรียงตามหน่วยงาน</option>
@@ -1116,7 +1121,7 @@ function Criteria({ S }){
     </div>
     <table className="crit" style={{width:"100%",borderCollapse:"collapse"}}>
       <thead><tr><th>กลุ่ม</th><th className="c">Safety Talk<br/><span className="xs"><W t="% ที่ได้เต็ม"/></span></th><th className="c">WeSafe<br/><span className="xs">ใบ/คน/เดือน</span></th><th className="c">Unsafe<br/><span className="xs">เรื่อง/คน/ปี</span></th></tr></thead>
-      <tbody>{GROUPS.map(g=><tr key={g.id}><td><W t={g.short}/></td>
+      <tbody>{GROUPS.filter(g=>!S.groups[g.id].off).map(g=><tr key={g.id}><td><W t={g.short}/></td>
         <td className="c">{S.groups[g.id].st>0 ? S.groups[g.id].st+"%" : <span className="muted xs">ไม่ประเมิน</span>}</td>
         {g.lead ? <td className="c xs muted" colSpan={2}><W t={g.lead==="dept" ? "เฉลี่ยจาก พชง./ชชง. ในแผนก" : "เฉลี่ยจาก พชง./ชชง. ใน กฟส."}/></td> : <>
         <td className="c">{S.groups[g.id].ws>0 ? S.groups[g.id].ws : <span className="muted xs">ไม่ประเมิน</span>}</td>
@@ -1126,7 +1131,8 @@ function Criteria({ S }){
       <li><W t="Safety Talk = % การเข้าร่วม (สะสมถึงวันที่คำนวณ) ÷ เป้า เข้าร่วมถึงเป้า ได้คะแนนเต็ม"/></li>
       <li><W t="WeSafe = คิดคะแนนทีละเดือน ใบงาน ÷ เป้าต่อเดือน สูงสุด 100% แล้วเฉลี่ยทุกเดือน ไม่นับเดือนที่ได้รับยกเว้น"/></li>
       <li><W t="Unsafe Report = จำนวนเรื่อง ที่ได้รับเรื่องแล้วในรอบ ÷ เป้า สูงสุด 100% เป้ารอบละครึ่งหนึ่ง ของเป้าทั้งปี คิดตามเวลา ที่ผ่านไปในรอบ"/></li>
-      <li><W t="ผจก.กฟส. S/XS และ หผ./ชผ. = Safety Talk ของตนเอง ส่วน WeSafe และ Unsafe Report ใช้ค่าเฉลี่ย ของ พชง./ชชง. ในสังกัด"/></li>
+      {GROUPS.some(g=>g.lead && !S.groups[g.id].off) && <li><W t="ผจก.กฟส. S/XS และ หผ./ชผ. = Safety Talk ของตนเอง ส่วน WeSafe และ Unsafe Report ใช้ค่าเฉลี่ย ของ พชง./ชชง. ในสังกัด"/></li>}
+      {GROUPS.some(g=>S.groups[g.id].off) && <li><W t={"งดประเมิน: "+GROUPS.filter(g=>S.groups[g.id].off).map(g=>g.short).join(", ")}/></li>}
       <li><W t="กิจกรรมที่ไม่ประเมิน ในกลุ่มนั้น จะเฉลี่ยน้ำหนัก ไปยังกิจกรรมอื่น"/></li>
     </ul>
     <h3>เทียบระดับ PEATA</h3>
@@ -1231,7 +1237,7 @@ function AdminMain({ user }){
       {loadErr && <div className="msg err">{loadErr}</div>}
       {!ready && !loadErr && <div className="card center"><Spin/> กำลังโหลด…</div>}
       {ready && tab==="score" && <ScoreTab members={members} roster={roster} settings={settings} goMembers={()=>setTab("members")}/>}
-      {ready && tab==="members" && <MembersTab members={members} roster={roster} rosterMeta={rosterMeta} cfg={cfg} goSettings={()=>setTab("settings")}/>}
+      {ready && tab==="members" && <MembersTab members={members} roster={roster} rosterMeta={rosterMeta} cfg={cfg} settings={settings} goSettings={()=>setTab("settings")}/>}
       {ready && tab==="settings" && <SettingsTab settings={settings} cfg={cfg}/>}
     </div>
   </>;
@@ -1456,6 +1462,7 @@ function Diag({ res }){
   return <details className="card dg" style={{marginTop:12}}>
     <summary>รายละเอียดการดึงข้อมูล / ชื่อที่จับคู่ไม่ได้</summary>
     <div className="small" style={{marginTop:10}}>
+      {d.offSkipped && Object.keys(d.offSkipped).length>0 && <p><b>งดประเมิน:</b> <W t={Object.keys(d.offSkipped).map(g=>(GROUP_BY_ID[g]||{}).short+" "+d.offSkipped[g]+" คน").join(" · ")+" — ไม่คำนวณและไม่แสดง (เปิดได้ที่แท็บเกณฑ์)"}/></p>}
       {d.st.personnel!=null && <p><b>Safety Talk:</b> <W t={"รายชื่อในระบบ "+d.st.personnel+" คน · ลงทะเบียนในรอบ "+d.st.atts+" รายการ"}/><br/>
         <span className="muted"><W t={"จำนวนครั้งที่จัดในรอบ (ถึงวันนี้): "+OFFICES.map(o=>o.name+" "+(d.st.sessions[o.id]||0)).join(" · ")}/></span></p>}
       {d.ws.months && <p><b>WeSafe:</b> {d.ws.months.length ? <W t={"เดือนที่มีข้อมูล "+d.ws.months.map(k=>TH_MON[+k.slice(5,7)]).join(", ")}/> : "ยังไม่มีข้อมูลเดือนใดในรอบนี้"}{(d.ws.partial||[]).map(x=><React.Fragment key={x.key}><br/><span className="muted"><W t={TH_MON[+x.key.slice(5,7)]+" มีข้อมูลถึงวันที่ "+x.thru+" — เป้าเดือนนี้คิดตามสัดส่วนวัน"}/></span></React.Fragment>)}{d.ws.exclErr && <><br/><span style={{color:"var(--err)"}}><W t="อ่านรายการเดือนที่ยกเว้นไม่ได้ — ทุกเดือนจะถูกนับ"/></span></>}</p>}
@@ -1522,7 +1529,8 @@ function readXlsxFile(file){
 }
 
 /* ── แท็บรายชื่อ ── */
-function MembersTab({ members, roster, rosterMeta, cfg, goSettings }){
+function MembersTab({ members, roster, rosterMeta, cfg, settings, goSettings }){
+  const offG = useMemo(()=>normSettings(settings).groups, [settings]);
   const [off,setOff] = useState("lampun"), [q,setQ] = useState(""), [view,setView] = useState("all");
   const [draft,setDraft] = useState({}), [busy,setBusy] = useState(""), [msg,setMsg] = useState(null), [csn,setCsn] = useState(null);
   const fileRef = useRef();
@@ -1664,7 +1672,7 @@ function MembersTab({ members, roster, rosterMeta, cfg, goSettings }){
             <div className="xs muted"><W t={[p.position, p.department, p.empId].filter(Boolean).join(" · ")}/></div>
             {s.sel && <div className="row" style={{marginTop:6,gap:8}}>
               <select className="sel" style={{width:"auto",minHeight:34,padding:"4px 8px"}} value={s.group} onChange={e=>setP(p,{ group:e.target.value })}>
-                {GROUPS.map(g=><option key={g.id} value={g.id}>{g.short}</option>)}
+                {GROUPS.map(g=><option key={g.id} value={g.id}>{g.short+(offG[g.id].off ? " (งดประเมิน)" : "")}</option>)}
               </select>
               <input className="inp" style={{flex:"1 1 200px",minHeight:34,padding:"4px 8px"}} placeholder="ชื่อใน WeSafe (ถ้าสะกดไม่ตรง)" value={s.wsAlias} onChange={e=>setP(p,{ wsAlias:e.target.value })}/>
             </div>}
@@ -1693,6 +1701,7 @@ function SettingsTab({ settings, cfg }){
   const sumW = S.weights.st+S.weights.ws+S.weights.ur;
   const setW = (k,v)=>setS(s=>({ ...s, weights:{ ...s.weights, [k]:v===""?"":Number(v) } }));
   const setG = (g,k,v)=>setS(s=>({ ...s, groups:{ ...s.groups, [g]:{ ...s.groups[g], [k]:v===""?"":Number(v) } } }));
+  const setOff = (g,off)=>setS(s=>({ ...s, groups:{ ...s.groups, [g]:{ ...s.groups[g], off } } }));
   const setL = (i,v)=>setS(s=>{ const L=s.levels.slice(); L[i]=v===""?"":Number(v); return { ...s, levels:L }; });
   const save = async ()=>{
     const n = normSettings(S);
@@ -1721,10 +1730,12 @@ function SettingsTab({ settings, cfg }){
     </div>
     <div className="card">
       <h2>เป้าหมายรายกลุ่ม</h2>
-      <div className="xs muted" style={{marginBottom:6}}><W t="ใส่ 0 = ไม่ประเมินกิจกรรมนั้นในกลุ่มนี้ (น้ำหนักจะเฉลี่ยไปกิจกรรมอื่น)"/></div>
+      <div className="xs muted" style={{marginBottom:6}}><W t="ใส่ 0 = ไม่ประเมินกิจกรรมนั้นในกลุ่มนี้ (น้ำหนักจะเฉลี่ยไปกิจกรรมอื่น) · เอาติ๊ก “ประเมิน” ออก = งดประเมินทั้งกลุ่ม ไม่คำนวณและไม่แสดงบนแดชบอร์ด"/></div>
       <div className="tblw" style={{maxHeight:"none"}}><table className="tbl">
-        <thead><tr><th>กลุ่ม</th><th className="c">Safety Talk<br/><span className="xs">% เข้าร่วม ที่ได้เต็ม</span></th><th className="c">WeSafe<br/><span className="xs">ใบ/คน/เดือน</span></th><th className="c">Unsafe<br/><span className="xs">เรื่อง/คน/ปี</span></th></tr></thead>
-        <tbody>{GROUPS.map(g=><tr key={g.id}><td><b>{g.short}</b><div className="xs muted"><W t={g.name}/></div></td>
+        <thead><tr><th className="c">ประเมิน</th><th>กลุ่ม</th><th className="c">Safety Talk<br/><span className="xs">% เข้าร่วม ที่ได้เต็ม</span></th><th className="c">WeSafe<br/><span className="xs">ใบ/คน/เดือน</span></th><th className="c">Unsafe<br/><span className="xs">เรื่อง/คน/ปี</span></th></tr></thead>
+        <tbody>{GROUPS.map(g=><tr key={g.id} style={S.groups[g.id].off?{opacity:.55}:undefined}>
+          <td className="c"><input type="checkbox" style={{width:20,height:20,accentColor:"var(--pea)"}} checked={!S.groups[g.id].off} onChange={e=>setOff(g.id,!e.target.checked)}/></td>
+          <td><b>{g.short}</b>{S.groups[g.id].off && <span className="chip g" style={{marginLeft:6}}>งดประเมิน</span>}<div className="xs muted"><W t={g.name}/></div></td>
           <td className="c"><input className="inp num" type="number" min="0" max="100" value={S.groups[g.id].st} onChange={e=>setG(g.id,"st",e.target.value)}/></td>
           {g.lead ? <td className="c xs muted" colSpan={2}><W t={g.lead==="dept" ? "ไม่ต้องตั้งเป้า — ใช้ค่าเฉลี่ยของ พชง./ชชง. ในแผนกเดียวกัน" : "ไม่ต้องตั้งเป้า — ใช้ค่าเฉลี่ยของ พชง./ชชง. ใน กฟส. นั้น"}/></td> : <>
           <td className="c"><input className="inp num" type="number" min="0" value={S.groups[g.id].ws} onChange={e=>setG(g.id,"ws",e.target.value)}/></td>
