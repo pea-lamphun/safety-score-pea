@@ -56,9 +56,10 @@ label.lb{display:block;font-size:13px;font-weight:600;color:var(--ink-2);margin:
 .tab.on{background:var(--pea);border-color:var(--pea);color:#fff}
 .tab .cnt{font-size:12px;opacity:.8;margin-left:4px}
 /* แท็บหน่วยงานในแดชบอร์ด: แสดงครบทุกแท็บ ไม่ต้องเลื่อน แยกสีตามขนาด */
-.otabs{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center}
-.og{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
-.og-l{font-size:12.5px;font-weight:700;white-space:nowrap;margin-right:2px}
+.otabs{display:flex;flex-direction:column;gap:8px;align-items:flex-start}
+.og{display:flex;gap:6px;align-items:flex-start}
+.og-t{display:flex;flex-wrap:wrap;gap:6px}
+.og-l{font-size:12.5px;font-weight:700;white-space:nowrap;min-width:58px;padding-top:7px}
 .otab{--c:#374151;--t:#F3F4F6;border:1.5px solid var(--c);background:var(--t);color:var(--c);border-radius:999px;padding:5px 13px;font:inherit;font-weight:600;font-size:14px;cursor:pointer;white-space:nowrap}
 .otab .cnt{font-size:12px;opacity:.85;margin-left:4px}
 .otab:hover{filter:brightness(.97)}
@@ -153,7 +154,7 @@ details.dg summary{cursor:pointer;font-weight:700;color:var(--pea-d)}
   .sc-cols{grid-template-columns:minmax(0,1fr) 62px 106px 12px;gap:6px}
   .sc-head{font-size:12.5px}
   .sc-line .lv{font-size:12px;padding:2px 8px}
-  .otabs{gap:7px 12px}
+  .otabs{gap:7px}
   .otab{padding:4px 11px;font-size:13.5px}
   .c-no,.c-pos,.c-dp{display:none}
   .m-pos{display:block}
@@ -868,8 +869,10 @@ function Dashboard({ data }){
           if(!os.length && sz!=="main") return null;
           return <div className="og" key={sz}>
             {label && <span className={"og-l sz-"+sz}>{label}</span>}
+            <div className="og-t">
             {sz==="main" && <button type="button" className={"otab"+(off===""?" on":"")} onClick={()=>setOff("")}>ทั้งหมด<span className="cnt">{all.length}</span></button>}
             {os.map(o=><button type="button" key={o.id} className={"otab sz-"+sz+(off===o.id?" on":"")} onClick={()=>setOff(o.id)}>{sz==="main" ? o.name : o.bare}<span className="cnt">{offCounts[o.id]}</span></button>)}
+            </div>
           </div>;
         })}
       </div>
