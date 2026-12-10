@@ -986,7 +986,7 @@ function PublicApp(){
   const R = rid ? roundInfo(rid) : null;
   const meta = (data && data.meta) || {};
   return <>
-    <Header title="คะแนนการมีส่วนร่วม ด้านความปลอดภัย" sub={"PEA ลำพูน · สายงานช่าง"+(R ? " · การประเมิน"+R.title : "")}
+    <Header title="คะแนนการมีส่วนร่วม ด้านความปลอดภัย" sub={"PEA ลำพูน"+(R ? " · การประเมิน"+R.title : "")}
       right={rounds && rounds.length>1 ? <select className="sel" style={{width:"auto",minWidth:150}} value={rid} onChange={e=>setRid(e.target.value)}>
         {rounds.map(r=><option key={r.id} value={r.id}>{roundInfo(r.id).title}</option>)}</select> : null}/>
     <div className="wrap">
