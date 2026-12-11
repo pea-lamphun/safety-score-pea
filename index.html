@@ -438,9 +438,12 @@ function roundInfo(id){
   return { id:be+"-"+h, be:be, half:h, y:y, start:start, end:end, title:"ครั้งที่ "+h+"/"+be, label:thDate(start)+" – "+thDate(end) };
 }
 function roundMonths(r){ var a=[], m0=r.half===1?1:7; for(var m=m0;m<m0+6;m++) a.push({ m:m, key:r.y+"-"+(m<10?"0":"")+m }); return a; }
+/* รอบแรกที่เลือกได้: ปี 2569 ใช้ทดสอบ ใช้งานจริงตั้งแต่ปี 2570 (ไม่แสดงรอบก่อน 1/2569) */
+var FIRST_ROUND = "2569-1";
 function roundOptions(today, n){
   var id = roundIdOf(today||todayBkk()), out=[], a=id.split("-"), be=+a[0], h=+a[1];
-  for(var i=0;i<(n||4);i++){ out.push(roundInfo(be+"-"+h)); if(h===2) h=1; else { h=2; be--; } }
+  var f = FIRST_ROUND.split("-"), fKey = (+f[0])*10 + (+f[1]);
+  for(var i=0;i<(n||4) && be*10+h>=fKey;i++){ out.push(roundInfo(be+"-"+h)); if(h===2) h=1; else { h=2; be--; } }
   return out;
 }
 
