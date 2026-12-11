@@ -1737,12 +1737,12 @@ function SettingsTab({ settings, cfg }){
     </div>
     <div className="card">
       <h2>เป้าหมายรายกลุ่ม</h2>
-      <div className="xs muted" style={{marginBottom:6}}><W t="ใส่ 0 = ไม่ประเมินกิจกรรมนั้นในกลุ่มนี้ (น้ำหนักจะเฉลี่ยไปกิจกรรมอื่น) · เอาติ๊ก “ประเมิน” ออก = งดประเมินทั้งกลุ่ม ไม่คำนวณและไม่แสดงบนแดชบอร์ด"/></div>
+      <div className="xs muted" style={{marginBottom:6}}><W t="ใส่ 0 = ไม่ประเมินกิจกรรมนั้นในกลุ่มนี้ (น้ำหนักจะเฉลี่ยไปกิจกรรมอื่น) · เอาติ๊ก “ประเมิน” ออก = งดประเมินทั้งกลุ่ม ไม่คำนวณและไม่แสดงบนแดชบอร์ด · ผจก.กฟส. S/XS และ หผ./ชผ. งดประเมินแล้ว"/></div>
       <div className="tblw" style={{maxHeight:"none"}}><table className="tbl">
         <thead><tr><th className="c">ประเมิน</th><th>กลุ่ม</th><th className="c">Safety Talk<br/><span className="xs">% เข้าร่วม ที่ได้เต็ม</span></th><th className="c">WeSafe<br/><span className="xs">ใบ/คน/เดือน</span></th><th className="c">Unsafe<br/><span className="xs">เรื่อง/คน/ปี</span></th></tr></thead>
-        <tbody>{GROUPS.map(g=><tr key={g.id} style={S.groups[g.id].off?{opacity:.55}:undefined}>
+        <tbody>{GROUPS.filter(g=>!(g.lead && S.groups[g.id].off)).map(g=><tr key={g.id} style={S.groups[g.id].off?{opacity:.55}:undefined}>
           <td className="c"><input type="checkbox" style={{width:20,height:20,accentColor:"var(--pea)"}} checked={!S.groups[g.id].off} onChange={e=>setOff(g.id,!e.target.checked)}/></td>
-          <td><b>{g.short}</b>{S.groups[g.id].off && <span className="chip g" style={{marginLeft:6}}>งดประเมิน</span>}<div className="xs muted"><W t={g.name}/></div></td>
+          <td><b><W t={g.short}/></b>{S.groups[g.id].off && <span className="chip g" style={{marginLeft:6}}>งดประเมิน</span>}<div className="xs muted"><W t={g.name}/></div></td>
           <td className="c"><input className="inp num" type="number" min="0" max="100" value={S.groups[g.id].st} onChange={e=>setG(g.id,"st",e.target.value)}/></td>
           {g.lead ? <td className="c xs muted" colSpan={2}><W t={g.lead==="dept" ? "ไม่ต้องตั้งเป้า — ใช้ค่าเฉลี่ยของ พชง./ชชง. ในแผนกเดียวกัน" : "ไม่ต้องตั้งเป้า — ใช้ค่าเฉลี่ยของ พชง./ชชง. ใน กฟส. นั้น"}/></td> : <>
           <td className="c"><input className="inp num" type="number" min="0" value={S.groups[g.id].ws} onChange={e=>setG(g.id,"ws",e.target.value)}/></td>
