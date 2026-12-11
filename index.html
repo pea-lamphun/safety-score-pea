@@ -611,14 +611,14 @@ function computeScores(inp){
     diag.ur.unmatched = urUnmatched;
   }
 
-  /* ---- สัดส่วนเวลาที่ผ่านไปในรอบ (ใช้กับเป้า Unsafe Report) ---- */
+  /* ---- สัดส่วนเวลาที่ผ่านไปในรอบ (ใช้ตรวจว่ารอบเริ่มแล้ว) ---- */
   var dayMs = 86400000;
   var urFrac = endEff < round.start ? 0 :
     Math.min(1, (Date.parse(endEff) - Date.parse(round.start) + dayMs) / (Date.parse(round.end) - Date.parse(round.start) + dayMs));
-  /* เป้าสะสมของปี: ครั้งที่ 1 = ครึ่งหนึ่งของเป้าทั้งปี × เวลาที่ผ่านไปในรอบ
-     ครั้งที่ 2 = ครึ่งปีแรกเต็ม + ครึ่งหนึ่งของเป้าทั้งปี × เวลาที่ผ่านไปในรอบ (ปลายปี = เป้าทั้งปี) */
-  var yearFrac = (round.half===2 ? 0.5 : 0) + 0.5*urFrac;
-  diag.ur.frac = urFrac; diag.ur.yearFrac = yearFrac;
+  /* เป้า Unsafe Report เต็มจำนวนตั้งแต่วันแรกของรอบ (ไม่ลดตามเวลา) — ดูง่ายว่ายังเหลือต้องรายงานอีกกี่เรื่อง
+     ครั้งที่ 1 = ครึ่งหนึ่งของเป้าทั้งปี · ครั้งที่ 2 = เป้าทั้งปี (นับเรื่องสะสมตั้งแต่ 1 ม.ค.) */
+  var urShare = round.half===2 ? 1 : 0.5;
+  diag.ur.frac = urFrac;
 
   /* ---- รายคน ---- */
   var rows = [], usedWsNames = {};
@@ -683,11 +683,11 @@ function computeScores(inp){
     /* Unsafe Report */
     if(!ur) row.ur = { status:"error", p:null };
     else if(!(G.ur>0)) row.ur = { status:"off", p:null };
-    else if(!(yearFrac>0)) row.ur = { status:"nodata", p:null };
+    else if(!(urFrac>0)) row.ur = { status:"nodata", p:null };
     else {
-      /* จำนวนเรื่องสะสมตั้งแต่ 1 ม.ค. ÷ เป้าสะสมถึงวันคำนวณ */
-      var cnt = urCount[key]||0, tNow = G.ur*yearFrac;
-      row.ur = { status:"ok", p:r2(Math.min(100, cnt/tNow*100)), c:cnt, t:Math.round(tNow*10)/10, tr:G.ur*(round.half===2?1:0.5), ty:G.ur };
+      /* จำนวนเรื่องสะสมตั้งแต่ 1 ม.ค. ÷ เป้าของรอบ (เต็มจำนวน) */
+      var cnt = urCount[key]||0, tNow = G.ur*urShare;
+      row.ur = { status:"ok", p:r2(Math.min(100, cnt/tNow*100)), c:cnt, t:Math.round(tNow*10)/10, tr:tNow, ty:G.ur };
     }
 
     /* รวม */
@@ -873,7 +873,7 @@ function compText(k, c, lead){
   if(lead) return c.n ? "เฉลี่ย "+c.n+" คน" : "";
   if(k==="st") return c.t!=null ? "เข้าร่วม "+c.a+"/"+c.t+" ครั้ง"+(c.raw!=null?" ("+c.raw+"%)":"") : "";
   if(k==="ws") return c.c!=null ? c.c+" ใบ ใน "+c.m+" เดือน (เป้า "+c.per+"/เดือน)" : "";
-  if(k==="ur") return c.c!=null ? c.c+" จากเป้า "+fmt(c.t)+" เรื่อง" : "";
+  if(k==="ur") return c.c!=null ? c.c+" จากเป้า "+fmt(c.t)+" เรื่อง"+(c.t>c.c ? " · เหลือ "+fmt(Math.round((c.t-c.c)*10)/10) : "") : "";
   return "";
 }
 function CompBar({ k, c, w, lead }){
@@ -940,7 +940,7 @@ function exportDashboardExcel({ list, S, meta, R, ftext, fileBase, detail }){
     [], ["ทุกกิจกรรม","คิดสะสมตั้งแต่ 1 ม.ค. ถึงวันที่คำนวณ — ครั้งที่ 2 รวมผลครึ่งปีแรกด้วย"],
     ["Safety Talk","% การเข้าร่วมสะสม ÷ เป้า เข้าร่วมถึงเป้า ได้คะแนนเต็ม"],
     ["WeSafe","คิดคะแนนทีละเดือน ใบงาน ÷ เป้าต่อเดือน สูงสุด 100% แล้วเฉลี่ยทุกเดือนตั้งแต่ ม.ค. ไม่นับเดือนที่ได้รับยกเว้น"],
-    ["Unsafe Report","จำนวนเรื่องที่ได้รับเรื่องแล้วสะสม ÷ เป้าสะสม สูงสุด 100% — ครั้งที่ 1 เป้าครึ่งหนึ่งของเป้าทั้งปี ครั้งที่ 2 เทียบเป้าทั้งปี คิดตามเวลาที่ผ่านไป"]
+    ["Unsafe Report","จำนวนเรื่องที่ได้รับเรื่องแล้วสะสม ÷ เป้าของรอบ สูงสุด 100% — ครั้งที่ 1 เป้า = ครึ่งหนึ่งของเป้าทั้งปี ครั้งที่ 2 เป้า = เป้าทั้งปี (เป้าเต็มจำนวน ไม่ลดตามเวลา)"]
   ]);
   ws3["!cols"] = [22,60,22,24].map(w=>({ wch:w }));
 
@@ -963,7 +963,7 @@ function PrintReport({ list, S, meta, R, ftext, grouped, detail, onClose }){
     let d = "";
     if(!lead && k==="st" && c.t!=null) d = c.a+"/"+c.t;
     if(!lead && k==="ws" && c.c!=null) d = c.c+" ใบ";
-    if(!lead && k==="ur" && c.c!=null) d = c.c+" เรื่อง";
+    if(!lead && k==="ur" && c.c!=null) d = c.c+"/"+fmt(c.t)+" เรื่อง";
     return <td className="c">{fmt(p)}{lead ? "*" : ""}{d && <span className="d"> ({d})</span>}</td>;
   };
   return <div className={"pr"+(detail?"":" pr-sum")}>
@@ -1151,7 +1151,7 @@ function Criteria({ S }){
       <li><W t="ทุกกิจกรรมคิดสะสม ตั้งแต่ 1 ม.ค. ถึงวันที่คำนวณ การประเมินครั้งที่ 2 จึงรวมผล ของครึ่งปีแรกด้วย"/></li>
       <li><W t="Safety Talk = % การเข้าร่วมสะสม ÷ เป้า เข้าร่วมถึงเป้า ได้คะแนนเต็ม"/></li>
       <li><W t="WeSafe = คิดคะแนนทีละเดือน ใบงาน ÷ เป้าต่อเดือน สูงสุด 100% แล้วเฉลี่ยทุกเดือน ตั้งแต่ ม.ค. ไม่นับเดือนที่ได้รับยกเว้น"/></li>
-      <li><W t="Unsafe Report = จำนวนเรื่อง ที่ได้รับเรื่องแล้วสะสม ÷ เป้าสะสม สูงสุด 100% ครั้งที่ 1 ใช้ครึ่งหนึ่ง ของเป้าทั้งปี ครั้งที่ 2 เทียบเป้าทั้งปี คิดตามเวลา ที่ผ่านไป"/></li>
+      <li><W t="Unsafe Report = จำนวนเรื่อง ที่ได้รับเรื่องแล้วสะสม ÷ เป้าของรอบ สูงสุด 100% ครั้งที่ 1 เป้า = ครึ่งหนึ่ง ของเป้าทั้งปี ครั้งที่ 2 เป้า = เป้าทั้งปี (เป้าเต็มจำนวน ไม่ลดตามเวลา)"/></li>
       {GROUPS.some(g=>g.lead && !S.groups[g.id].off) && <li><W t="ผจก.กฟส. S/XS และ หผ./ชผ. = Safety Talk ของตนเอง ส่วน WeSafe และ Unsafe Report ใช้ค่าเฉลี่ย ของ พชง./ชชง. ในสังกัด"/></li>}
       {GROUPS.some(g=>S.groups[g.id].off) && <li><W t={"งดประเมิน: "+GROUPS.filter(g=>S.groups[g.id].off).map(g=>g.short).join(", ")}/></li>}
       <li><W t="กิจกรรมที่ไม่ประเมิน ในกลุ่มนั้น จะเฉลี่ยน้ำหนัก ไปยังกิจกรรมอื่น"/></li>
@@ -1381,7 +1381,7 @@ function ScoreTab({ members, roster, settings, goMembers }){
       "กลุ่ม":(GROUP_BY_ID[r.group]||{}).short, "WeSafe/Unsafe เฉลี่ยจาก พชง./ชชง. (คน)":r.lead?r.lead.n:"",
       "Safety Talk เข้าร่วม (ครั้ง)":r.st.a!=null?r.st.a+"/"+r.st.t:"", "Safety Talk % เข้าร่วมจริง":r.st.raw!=null?r.st.raw:"", "Safety Talk เป้า %":r.st.tgt!=null?r.st.tgt:"", "Safety Talk คะแนน":pct(r.st),
       "WeSafe ใบงานรวม":r.ws.c!=null?r.ws.c:"", "WeSafe จำนวนเดือน":r.ws.m!=null?r.ws.m:"", "WeSafe เป้า/เดือน":r.ws.per!=null?r.ws.per:"", "WeSafe % (เฉลี่ยรายเดือน)":pct(r.ws),
-      "Unsafe เรื่อง":r.ur.c!=null?r.ur.c:"", "Unsafe เป้า ณ วันคำนวณ":r.ur.t!=null?r.ur.t:"", "Unsafe เป้าทั้งปี":r.ur.ty!=null?r.ur.ty:"", "Unsafe %":pct(r.ur),
+      "Unsafe เรื่อง":r.ur.c!=null?r.ur.c:"", "Unsafe เป้าของรอบ":r.ur.t!=null?r.ur.t:"", "Unsafe เป้าทั้งปี":r.ur.ty!=null?r.ur.ty:"", "Unsafe %":pct(r.ur),
       "คะแนนรวม (ผลการดำเนินงาน PEATA)":r.score, "ระดับ":r.level, "หมายเหตุ":r.warn.join(" / ")
     }));
     const ws = XLSX.utils.json_to_sheet(rows);
@@ -1400,7 +1400,7 @@ function ScoreTab({ members, roster, settings, goMembers }){
       [], ["ทุกกิจกรรม","คิดสะสมตั้งแต่ "+thDate(round.ys)+" ถึงวันที่คำนวณ"],
       ["Safety Talk","% เข้าร่วมสะสม ÷ เป้า (เข้าร่วมถึงเป้า = เต็ม 100%)"],
       ["WeSafe","คิดคะแนนทีละเดือน (ใบงาน ÷ เป้าต่อเดือน สูงสุด 100%) แล้วเฉลี่ยทุกเดือนตั้งแต่ ม.ค."],
-      ["Unsafe Report","เรื่องสะสม ÷ เป้าสะสม — ครั้งที่ 1 ครึ่งหนึ่งของเป้าทั้งปี ครั้งที่ 2 เป้าทั้งปี คิดตามสัดส่วนเวลาที่ผ่านไป"]
+      ["Unsafe Report","เรื่องสะสม ÷ เป้าของรอบ — ครั้งที่ 1 ครึ่งหนึ่งของเป้าทั้งปี ครั้งที่ 2 เป้าทั้งปี (เต็มจำนวน ไม่ลดตามเวลา)"]
     ]);
     const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, "คะแนน"); XLSX.utils.book_append_sheet(wb, wsm, "WeSafe รายเดือน"); XLSX.utils.book_append_sheet(wb, info, "เกณฑ์");
     XLSX.writeFile(wb, "คะแนนการมีส่วนร่วม-"+round.id+".xlsx");
@@ -1765,7 +1765,7 @@ function SettingsTab({ settings, cfg }){
         <li><W t="ทุกกิจกรรมคิดสะสม ตั้งแต่ 1 ม.ค. ถึงวันที่คำนวณ การประเมินครั้งที่ 2 จึงรวมผล ของครึ่งปีแรกด้วย"/></li>
         <li><W t="Safety Talk: % เข้าร่วมสะสม ถึงเป้า (เช่น 80%) ได้คะแนนเต็ม 100 ต่ำกว่าเป้าคิดตามสัดส่วน เช่น เข้า 60% จากเป้า 80% = 75 คะแนน"/></li>
         <li><W t="WeSafe: คิดคะแนนทีละเดือน ใบงาน ÷ เป้าต่อเดือน สูงสุด 100% แล้วเฉลี่ยทุกเดือน ตั้งแต่ ม.ค."/></li>
-        <li><W t="Unsafe Report: เรื่องสะสม ÷ เป้าสะสม ครั้งที่ 1 ใช้ครึ่งหนึ่ง ของเป้าทั้งปี ครั้งที่ 2 เทียบเป้าทั้งปี คิดตามสัดส่วนเวลา ที่ผ่านไป"/></li>
+        <li><W t="Unsafe Report: เรื่องสะสม ÷ เป้าของรอบ ครั้งที่ 1 เป้า = ครึ่งหนึ่ง ของเป้าทั้งปี ครั้งที่ 2 เป้า = เป้าทั้งปี (เต็มจำนวน ไม่ลดตามเวลา)"/></li>
       </ul>
     </div>
     <div className="card">
