@@ -66,7 +66,7 @@ label.lb{display:block;font-size:13px;font-weight:600;color:var(--ink-2);margin:
 .dchk input{width:20px;height:20px;flex:none;margin:0;accent-color:var(--pea)}
 .otab:hover{filter:brightness(.97)}
 .otab.on{background:var(--c);color:#fff}
-.sz-main{--c:var(--pea);--t:var(--pea-50)}
+.sz-main{--c:#1D4ED8;--t:#EEF4FF}
 .sz-S{--c:#0F766E;--t:#ECFDF9}
 .sz-XS{--c:#B45309;--t:#FFF7E6}
 .og-l.sz-main,.og-l.sz-S,.og-l.sz-XS{color:var(--c)}
@@ -96,7 +96,7 @@ label.lb{display:block;font-size:13px;font-weight:600;color:var(--ink-2);margin:
 .bar i{display:block;height:100%;border-radius:99px}
 /* ตารางคะแนนแบบย่อ: 1 คน = 1 บรรทัด กดเพื่อดูคะแนนแยก 3 กิจกรรม */
 .sct{background:#fff;border:1px solid var(--line);border-radius:var(--r);overflow:hidden;margin-bottom:12px}
-.sc-cols{display:grid;grid-template-columns:44px minmax(0,1.5fr) minmax(0,.8fr) minmax(0,1fr) 84px 118px 26px;gap:8px;align-items:center}
+.sc-cols{display:grid;grid-template-columns:44px minmax(0,1.5fr) minmax(0,.7fr) minmax(0,1fr) minmax(0,1.1fr) 84px 118px 26px;gap:8px;align-items:center}
 .sc-head{padding:9px 14px;background:var(--pea-50);color:var(--pea-d);font-size:13px;font-weight:700;border-bottom:1px solid var(--line)}
 .sc-head span{color:inherit;font-size:inherit;font-weight:inherit;white-space:nowrap}
 .sc-head .c-s,.sc-head .c-lv{text-align:center}
@@ -109,7 +109,7 @@ label.lb{display:block;font-size:13px;font-weight:600;color:var(--ink-2);margin:
 .sc-row.open .sc-line{background:#F6F0FB}
 .c-no{color:var(--muted);font-size:13px;text-align:center}
 .c-nm b{font-weight:700;font-size:15px;line-height:1.35}
-.c-pos,.c-dp{font-size:13.5px;color:var(--muted)}
+.c-pos,.c-dp,.c-off{font-size:13.5px;color:var(--muted)}
 .m-pos{display:none;font-size:12.5px;color:var(--muted);margin-top:1px}
 .c-s{text-align:center;font-size:17px;font-weight:800;color:var(--pea-d)}
 .c-lv{text-align:center}
@@ -180,16 +180,19 @@ body.printing #print-root{display:block}
   .obar .nm{width:104px;font-size:12.5px}
   .wrap{padding:10px}
 }
-@media (max-width:600px){
+@media (max-width:900px){
+  /* จอแคบ: แผนก/ตำแหน่ง/กฟฟ. ย้ายไปอยู่ใต้ชื่อ */
   .sc-cols{grid-template-columns:minmax(0,1fr) 62px 106px 12px;gap:6px}
   .sc-head{font-size:12.5px}
   .sc-line .lv{font-size:12px;padding:2px 8px}
+  .c-no,.c-pos,.c-dp,.c-off{display:none}
+  .m-pos{display:block}
+  .sc-det{padding:4px 11px 12px}
+}
+@media (max-width:600px){
   .otabs{gap:7px}
   .otab{padding:4px 11px;font-size:13.5px}
-  .c-no,.c-pos,.c-dp{display:none}
-  .m-pos{display:block}
   .sc-head,.sc-grp,.sc-line{padding-left:11px;padding-right:11px}
-  .sc-det{padding:4px 11px 12px}
   .c-s{font-size:16px}
 }
 </style>
@@ -885,12 +888,12 @@ function avgOf(rs){ const sc = rs.filter(x=>x.s!=null); return sc.length ? sc.re
 function exportDashboardExcel({ list, S, meta, R, ftext, fileBase, detail }){
   const leadNote = r => r.ld!=null ? "WeSafe/Unsafe เฉลี่ยจาก พชง./ชชง. ในสังกัด "+r.ld+" คน" : "";
   const total1 = r => r.s!=null ? Number(Number(r.s).toFixed(1)) : null;
-  const base = (r,i) => [ i+1, officeName(r.o), r.n, dpOf(r), r.pos||"", (GROUP_BY_ID[r.g]||{}).short||"" ];
+  const base = (r,i) => [ i+1, r.n, dpOf(r), r.pos||"", officeName(r.o), (GROUP_BY_ID[r.g]||{}).short||"" ];
   const head = detail
-    ? ["ลำดับ","หน่วยงาน","ชื่อ - นามสกุล","แผนก","ตำแหน่ง","กลุ่ม",
+    ? ["ลำดับ","ชื่อ - นามสกุล","แผนก","ตำแหน่ง","กฟฟ.","กลุ่ม",
        "Safety Talk คะแนน (%)","Safety Talk รายละเอียด","WeSafe คะแนน (%)","WeSafe รายละเอียด","Unsafe Report คะแนน (%)","Unsafe Report รายละเอียด",
        "คะแนนรวม","ระดับ","หมายเหตุ"]
-    : ["ลำดับ","หน่วยงาน","ชื่อ - นามสกุล","แผนก","ตำแหน่ง","กลุ่ม","คะแนนรวม","ระดับ"];
+    : ["ลำดับ","ชื่อ - นามสกุล","แผนก","ตำแหน่ง","กฟฟ.","กลุ่ม","คะแนนรวม","ระดับ"];
   const body = list.map((r,i)=> detail
     ? [ ...base(r,i), compScore(r.st), compText("st",r.st,false), compScore(r.ws), compText("ws",r.ws,r.ld!=null), compScore(r.ur), compText("ur",r.ur,r.ld!=null),
         total1(r), lvText(r.lv), leadNote(r) ]
@@ -902,7 +905,7 @@ function exportDashboardExcel({ list, S, meta, R, ftext, fileBase, detail }){
     ["ชื่อเซ็นเซอร์นามสกุล ตามแนวทาง PDPA"], []
   ];
   const ws = XLSX.utils.aoa_to_sheet([...top, head, ...body]);
-  ws["!cols"] = (detail ? [6,16,24,8,14,18,12,26,12,26,12,22,10,14,40] : [6,16,24,8,14,20,10,14]).map(w=>({ wch:w }));
+  ws["!cols"] = (detail ? [6,24,8,14,16,18,12,26,12,26,12,22,10,14,40] : [6,24,8,14,16,20,10,14]).map(w=>({ wch:w }));
   ws["!merges"] = [0,1,2,3].map(r=>({ s:{ r, c:0 }, e:{ r, c:head.length-1 } }));
   ws["!autofilter"] = { ref: XLSX.utils.encode_range({ s:{ r:top.length, c:0 }, e:{ r:top.length+body.length, c:head.length-1 } }) };
 
@@ -964,21 +967,21 @@ function PrintReport({ list, S, meta, R, ftext, grouped, detail, onClose }){
         {g.o && <tr className="pr-og"><th colSpan={cols}><W t={g.o.name+" · "+g.rows.length+" คน · เฉลี่ย "+fmt(avgOf(g.rows))}/></th></tr>}
         {detail ? <tr>
           <th style={{width:"4%"}}>ลำดับ</th>
-          {!grouped && <th style={{width:"9.5%"}}>หน่วยงาน</th>}
-          <th>ชื่อ - นามสกุล</th><th style={{width:"5.5%"}}>แผนก</th><th style={{width:grouped?"10%":"9%"}}>ตำแหน่ง</th><th style={{width:"14%"}}>กลุ่ม</th>
+          <th>ชื่อ - นามสกุล</th><th style={{width:"5.5%"}}>แผนก</th><th style={{width:grouped?"10%":"8.5%"}}>ตำแหน่ง</th>
+          {!grouped && <th style={{width:"11%"}}>กฟฟ.</th>}<th style={{width:grouped?"14%":"13.5%"}}>กลุ่ม</th>
           <th style={{width:grouped?"9.5%":"9%"}}>Safety Talk<br/>({S.weights.st}%)</th><th style={{width:grouped?"9%":"8.5%"}}>WeSafe<br/>({S.weights.ws}%)</th><th style={{width:grouped?"10.5%":"9.5%"}}>Unsafe Report<br/>({S.weights.ur}%)</th>
           <th style={{width:grouped?"8%":"7%"}}><span className="nw">คะแนนรวม</span></th><th style={{width:"8.5%"}}>ระดับ</th>
         </tr> : <tr>
-          <th style={{width:"6%"}}>ลำดับ</th>
-          {!grouped && <th style={{width:"14%"}}>หน่วยงาน</th>}
-          <th>ชื่อ - นามสกุล</th><th style={{width:"8%"}}>แผนก</th><th style={{width:"13%"}}>ตำแหน่ง</th><th style={{width:"18%"}}>กลุ่ม</th>
-          <th style={{width:"11%"}}><span className="nw">คะแนนรวม</span></th><th style={{width:"13%"}}>ระดับ</th>
+          <th style={{width:grouped?"6%":"5%"}}>ลำดับ</th>
+          <th>ชื่อ - นามสกุล</th><th style={{width:grouped?"8%":"7%"}}>แผนก</th><th style={{width:grouped?"13%":"10%"}}>ตำแหน่ง</th>
+          {!grouped && <th style={{width:"15%"}}>กฟฟ.</th>}<th style={{width:grouped?"18%":"17.5%"}}>กลุ่ม</th>
+          <th style={{width:grouped?"11%":"10%"}}><span className="nw">คะแนนรวม</span></th><th style={{width:grouped?"13%":"11.5%"}}>ระดับ</th>
         </tr>}
       </thead>
       <tbody>{g.rows.map((r,i)=><tr key={r._k||i}>
         <td className="c">{i+1}</td>
-        {!grouped && <td><W t={officeName(r.o)}/></td>}
-        <td><W t={r.n}/></td><td className="c">{dpOf(r)}</td><td><W t={r.pos||"-"}/></td><td><W t={(GROUP_BY_ID[r.g]||{}).short||"-"}/></td>
+        <td><W t={r.n}/></td><td className="c">{dpOf(r)}</td><td><W t={r.pos||"-"}/></td>
+        {!grouped && <td><W t={officeName(r.o)}/></td>}<td><W t={(GROUP_BY_ID[r.g]||{}).short||"-"}/></td>
         {detail && <>{cell(r.st,"st",false)}{cell(r.ws,"ws",r.ld!=null)}{cell(r.ur,"ur",r.ld!=null)}</>}
         <td className="c b">{fmt(r.s)}</td><td className="c"><Lv lv={r.lv}/></td>
       </tr>)}</tbody>
@@ -1057,7 +1060,7 @@ function Dashboard({ data }){
     {list.length>0 && <div className="xs muted" style={{margin:"0 2px 8px"}}><W t={detail ? "ส่งออก Excel / PDF แบบมีคะแนนแยก · แตะที่ชื่อ เพื่อย่อ/ขยายทีละคน" : "ส่งออก Excel / PDF แบบคะแนนรวม · แตะที่ชื่อ เพื่อดูคะแนนแยกทีละคน"}/></div>}
     {printing && ReactDOM.createPortal(<PrintReport list={list} S={S} meta={meta} R={R} ftext={ftext} grouped={sort==="office"} detail={detail} onClose={()=>setPrinting(false)}/>, document.getElementById("print-root"))}
     {list.length>0 && <div className="sct">
-      <div className="sc-head sc-cols"><span className="c-no">ลำดับ</span><span>ชื่อ - นามสกุล</span><span className="c-dp">แผนก</span><span className="c-pos">ตำแหน่ง</span><span className="c-s">คะแนนรวม</span><span className="c-lv">ระดับ</span><span/></div>
+      <div className="sc-head sc-cols"><span className="c-no">ลำดับ</span><span>ชื่อ - นามสกุล</span><span className="c-dp">แผนก</span><span className="c-pos">ตำแหน่ง</span><span className="c-off">กฟฟ.</span><span className="c-s">คะแนนรวม</span><span className="c-lv">ระดับ</span><span/></div>
       {(()=>{
         const out = [], shown = list.slice(0,lim);
         let lastO = null, no = 0;
@@ -1070,14 +1073,16 @@ function Dashboard({ data }){
           }
           no++;
           const isOpen = isOpenK(r._k);
-          const pos = sort==="score" && !off ? [r.pos, officeName(r.o)].filter(Boolean).join(" · ") : (r.pos||"-");
+          const pos = r.pos||"-";
+          const sub = [dpOf(r)!=="-" ? dpOf(r) : "", pos, sort==="score" && !off ? officeName(r.o) : ""].filter(Boolean).join(" · ");
           const dp = r.dp && !/^กฟ/.test(r.dp) ? r.dp : "-";
           out.push(<div className={"sc-row"+(isOpen?" open":"")} key={r._k}>
             <button type="button" className="sc-line sc-cols" aria-expanded={isOpen} onClick={()=>toggle(r._k)}>
               <span className="c-no">{sort==="score" ? i+1 : no}</span>
-              <span className="c-nm"><b><W t={r.n}/></b><span className="m-pos"><W t={(dp!=="-" ? dp+" · " : "")+pos}/></span></span>
+              <span className="c-nm"><b><W t={r.n}/></b><span className="m-pos"><W t={sub}/></span></span>
               <span className="c-dp"><W t={dp}/></span>
               <span className="c-pos"><W t={pos}/></span>
+              <span className="c-off"><W t={officeName(r.o)}/></span>
               <span className="c-s">{fmt(r.s)}</span>
               <span className="c-lv"><Lv lv={r.lv}/></span>
               <span className="c-ch" aria-hidden="true">▾</span>
