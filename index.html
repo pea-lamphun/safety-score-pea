@@ -617,7 +617,7 @@ function computeScores(inp){
     Math.min(1, (Date.parse(endEff) - Date.parse(round.start) + dayMs) / (Date.parse(round.end) - Date.parse(round.start) + dayMs));
   /* เป้า Unsafe Report เต็มจำนวนตั้งแต่วันแรกของรอบ (ไม่ลดตามเวลา) — ดูง่ายว่ายังเหลือต้องรายงานอีกกี่เรื่อง
      ครั้งที่ 1 = ครึ่งหนึ่งของเป้าทั้งปี · ครั้งที่ 2 = เป้าทั้งปี (นับเรื่องสะสมตั้งแต่ 1 ม.ค.) */
-  var urShare = round.half===2 ? 1 : 0.5;
+  var urShare = round.half===2 ? 1 : 0.5;   /* ปัดขึ้นเป็นจำนวนเต็มเสมอ เช่น เป้าทั้งปี 3 → ครั้งที่ 1 = 2 เรื่อง */
   diag.ur.frac = urFrac;
 
   /* ---- รายคน ---- */
@@ -686,8 +686,8 @@ function computeScores(inp){
     else if(!(urFrac>0)) row.ur = { status:"nodata", p:null };
     else {
       /* จำนวนเรื่องสะสมตั้งแต่ 1 ม.ค. ÷ เป้าของรอบ (เต็มจำนวน) */
-      var cnt = urCount[key]||0, tNow = G.ur*urShare;
-      row.ur = { status:"ok", p:r2(Math.min(100, cnt/tNow*100)), c:cnt, t:Math.round(tNow*10)/10, tr:tNow, ty:G.ur };
+      var cnt = urCount[key]||0, tNow = Math.max(1, Math.ceil(G.ur*urShare - 1e-9));
+      row.ur = { status:"ok", p:r2(Math.min(100, cnt/tNow*100)), c:cnt, t:tNow, tr:tNow, ty:G.ur };
     }
 
     /* รวม */
@@ -873,7 +873,7 @@ function compText(k, c, lead){
   if(lead) return c.n ? "เฉลี่ย "+c.n+" คน" : "";
   if(k==="st") return c.t!=null ? "เข้าร่วม "+c.a+"/"+c.t+" ครั้ง"+(c.raw!=null?" ("+c.raw+"%)":"") : "";
   if(k==="ws") return c.c!=null ? c.c+" ใบ ใน "+c.m+" เดือน (เป้า "+c.per+"/เดือน)" : "";
-  if(k==="ur") return c.c!=null ? c.c+" จากเป้า "+fmt(c.t)+" เรื่อง"+(c.t>c.c ? " · เหลือ "+fmt(Math.round((c.t-c.c)*10)/10) : "") : "";
+  if(k==="ur") return c.c!=null ? c.c+" จากเป้า "+fmt(c.t)+" เรื่อง"+(c.t>c.c ? " · เหลือ "+fmt(c.t-c.c)+" เรื่อง" : "") : "";
   return "";
 }
 function CompBar({ k, c, w, lead }){
